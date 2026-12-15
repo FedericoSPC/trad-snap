@@ -111,6 +111,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
     <div class="row"><button class="btn p" id="gsave">Salva e verifica</button><button class="btn" id="gdel">Cancella chiave</button></div>
     <label class="t" for="gmodel">Modello</label>
     <select id="gmodel"><option value="">automatico (gemini-flash-latest)</option></select>
+    <p class="small" id="gfp" style="margin:0"></p>
     <p class="small" id="gst" style="margin:0"></p>
     <div class="row"><button class="btn" id="gtest">Prova connessione Gemini</button></div>
     <pre id="gtest-out" hidden></pre>
@@ -291,6 +292,8 @@ function showProv(m){
   b.lastChild.textContent='AI: '+((provider==='gemini'&&!gkey())?'Gemini (manca la chiave)':aiName(m));
 }
 sampleP.then(s=>{if(provider===null){sample=s;provider=s?'claude':'gemini';if(!s)$('#cfg').hidden=false;showProv()}});
+// show only the start, end and length of the saved key, to compare it with AI Studio
+function showFp(){const k=gkey();$('#gfp').textContent=k?'Chiave salvata: '+k.slice(0,4)+'…'+k.slice(-4)+' ('+k.length+' caratteri'+(k.length!==39||!k.startsWith('AIza')?' — attenzione: di solito le chiavi Gemini iniziano con "AIza" e sono lunghe 39 caratteri':'')+')':'Nessuna chiave salvata in questo browser.'}
 function openCfg(t){$('#cfg').hidden=false;$('#cfg').open=true;$('#gst').textContent=t||'';$('#cfg').scrollIntoView({behavior:'smooth',block:'start'})}
 async function getAI(){
   if(provider==='claude')return sample;
@@ -330,12 +333,12 @@ $('#gkey').addEventListener('blur',e=>{if(!e.target.value&&gkey())e.target.value
 // repair a key saved by an older version with stray characters
 {const raw=store.get('ts_gemini_key','');if(raw&&raw!==gkey()){raw.includes('•')&&gkey().length<30?store.del('ts_gemini_key'):store.set('ts_gemini_key',gkey())}}
 {const m=store.get('ts_gemini_model','');if(m){const o=document.createElement('option');o.value=o.textContent=m;$('#gmodel').append(o);$('#gmodel').value=m}}
-showProv();
+showProv();showFp();
 $('#gsave').onclick=async()=>{
   const raw=$('#gkey').value,v=cleanKey(raw.replace(/•/g,''));
   if(v){
     if(!/^[A-Za-z0-9_-]{30,}$/.test(v)){$('#gst').textContent='La chiave sembra incompleta: ricopiala intera da AI Studio.';return}
-    store.set('ts_gemini_key',v);store.del('ts_gemini_auto');
+    store.set('ts_gemini_key',v);store.del('ts_gemini_auto');showFp();
   }else if(raw&&!/^•+$/.test(raw.trim())){$('#gst').textContent='Chiave non valida.';return}
   if(!gkey()){$('#gst').textContent='Incolla prima la chiave.';return}
   $('#gst').textContent='Verifico la chiave…';
@@ -346,14 +349,14 @@ $('#gsave').onclick=async()=>{
     $('#gkey').value='••••••••';$('#gst').textContent='Chiave valida ('+ms.length+' modelli Flash). Ora puoi catturare e selezionare.';showProv();
   }catch(e){$('#gst').textContent=err(e)}
 };
-$('#gdel').onclick=()=>{store.del('ts_gemini_key');store.del('ts_gemini_auto');$('#gkey').value='';$('#gst').textContent='Chiave cancellata da questo browser.';showProv()};
+$('#gdel').onclick=()=>{store.del('ts_gemini_key');store.del('ts_gemini_auto');$('#gkey').value='';$('#gst').textContent='Chiave cancellata da questo browser.';showProv();showFp()};
 $('#gtest').onclick=async()=>{
   const o=$('#gtest-out');o.hidden=false;
   if(!gkey()){o.textContent='Manca la chiave: incollala sopra e premi "Salva e verifica".';return}
   o.textContent='Provo '+gmodel()+'…';const t0=performance.now();
   try{const r=await gemini('Rispondi solo con la parola OK.',{});
     o.textContent='Funziona: "'+r.text.trim().slice(0,40)+'" in '+((performance.now()-t0)/1000).toFixed(1)+' s con '+gmodel();}
-  catch(e){o.textContent='ERRORE ['+(e.code||'?')+(e.status?' '+e.status:'')+'] con '+gmodel()+'\n'+(e.message||JSON.stringify(e))+'\n\nCopia questo testo e incollalo nella chat.'}
+  catch(e){if(e.code==='bad_key')$('#gst').textContent='Google non riconosce questa chiave: premi "Cancella chiave", copiala di nuovo con il pulsante di copia di AI Studio e salvala.';o.textContent='ERRORE ['+(e.code||'?')+(e.status?' '+e.status:'')+'] con '+gmodel()+'\n'+(e.message||JSON.stringify(e))+'\n\nCopia questo testo e incollalo nella chat.'}
 };
 $('#gmodel').onchange=()=>{store.set('ts_gemini_model',$('#gmodel').value);showProv()};
 
