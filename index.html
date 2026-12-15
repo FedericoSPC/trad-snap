@@ -220,42 +220,65 @@ async function gemModels(key){
   const j=await r.json();
   return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/i.test(m.name)&&!/image|tts|audio|live|embed|8b/i.test(m.name)).map(m=>m.name.replace(/^models\//,''));
 }
-function bestModel(ms){
-  const sc=n=>{const v=parseFloat((n.match(/(\d+(\.\d+)?)/)||[0,0])[1]);return v*100-(/preview|exp/i.test(n)?100:0)-(/lite/i.test(n)?20:0)-(/\d{3,}$/.test(n)?1:0)};
-  return ms.slice().sort((a,b)=>sc(b)-sc(a))[0]||'';
+function rankModels(ms){
+  const sc=n=>{const v=parseFloat((n.match(/(\d+(\.\d+)?)/)||[0,0])[1]);
+    return (/^gemini-\d+(\.\d+)?-flash$/.test(n)?1000:0)+(n==='gemini-flash-latest'?900:0)+v*100-(/preview|exp/i.test(n)?100:0)-(/lite/i.test(n)?20:0)-(/\d{3,}$/.test(n)?1:0)};
+  return ms.slice().sort((a,b)=>sc(b)-sc(a));
 }
-async function gemModel(){
-  const m=$('#gmodel').value||store.get('ts_gemini_auto','');
-  if(m)return m;
-  const best=bestModel(await gemModels(gkey()));
-  if(!best)throw {code:'upstream_error',message:'nessun modello Gemini Flash disponibile per questa chiave'};
-  store.set('ts_gemini_auto',best);return best;
+function bestModel(ms){return rankModels(ms)[0]||''}
+async function gemCandidates(){
+  const pick=$('#gmodel').value;if(pick)return [pick];
+  const last=store.get('ts_gemini_auto','');
+  let ms=[];try{ms=rankModels(await gemModels(gkey()))}catch(e){if(e.code==='bad_key')throw e;if(!last)throw e}
+  return [...new Set([last,...ms].filter(Boolean))].slice(0,5);
 }
-async function gemini(input,opts={}){
-  const key=gkey();if(!key)throw {code:'no_key',message:'manca la chiave Gemini'};
-  const model=await gemModel();
-  const parts=[];for(const b of opts.images||[])parts.push({inline_data:{mime_type:b.type||'image/jpeg',data:await b64(b)}});
-  parts.push({text:typeof input==='string'?input:input.map(t=>t.content).join('\n\n')});
-  const call=thinkOff=>fetch(GAPI+'models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse',{method:'POST',signal:opts.signal,
-    headers:{'content-type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:Object.assign({temperature:.4},thinkOff?{thinkingConfig:{thinkingBudget:0}}:{})})});
-  let r;
-  try{r=await call(true);if(r.status===400){const t=await r.clone().text();if(/think/i.test(t))r=await call(false)}}
-  catch(e){if(opts.signal&&opts.signal.aborted)throw {code:'cancelled'};throw {code:'upstream_error',message:'connessione a Gemini fallita'}}
-  if(!r.ok)throw await gErr(r);
-  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='',trunc=false;
+async function gemOnce(model,key,parts,opts,thinkOff){
+  // abort if Gemini sends nothing for 45 s, so the page never waits forever
+  const ac=new AbortController();let idle;const kick=()=>{clearTimeout(idle);idle=setTimeout(()=>ac.abort('idle'),45000)};
+  const onAbort=()=>ac.abort('user');opts.signal&&opts.signal.addEventListener('abort',onAbort);kick();
+  const gc={temperature:.4};if(thinkOff)gc.thinkingConfig={thinkingBudget:0};
+  let text='',trunc=false;
   try{
-    for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+    let r;
+    try{r=await fetch(GAPI+'models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse',{method:'POST',signal:ac.signal,
+      headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:gc})})}
+    catch(e){throw ac.signal.reason==='user'?{code:'cancelled'}:ac.signal.reason==='idle'?{code:'timeout',message:model+': nessuna risposta in 45 s'}:{code:'upstream_error',message:'connessione a Gemini fallita ('+(e.message||e)+')'}}
+    if(!r.ok){const e=await gErr(r);e.status=r.status;e.model=model;throw e}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){
+      let chunk;try{chunk=await rd.read()}catch(e){throw ac.signal.reason==='user'?{code:'cancelled',text}:{code:ac.signal.reason==='idle'?'timeout':'upstream_error',text,message:model+(ac.signal.reason==='idle'?': risposta interrotta (45 s senza dati)':': flusso interrotto')}}
+      if(chunk.done)break;kick();buf+=dec.decode(chunk.value,{stream:true});
       let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
         if(!line.startsWith('data:'))continue;let j;try{j=JSON.parse(line.slice(5))}catch(e){continue}
+        if(j.error)throw {code:'upstream_error',text,message:model+': '+(j.error.message||'errore')};
         const c=(j.candidates||[])[0];if(!c)continue;
         const d=((c.content&&c.content.parts)||[]).filter(p=>!p.thought&&p.text).map(p=>p.text).join('');
         if(c.finishReason==='MAX_TOKENS')trunc=true;
-        if(c.finishReason==='SAFETY')throw {code:'refused',text};
+        if(c.finishReason==='SAFETY'||c.finishReason==='PROHIBITED_CONTENT')throw {code:'refused',text};
         if(d){text+=d;opts.onText&&opts.onText({text,delta:d})}}}
-  }catch(e){if(opts.signal&&opts.signal.aborted)throw {code:'cancelled',text};throw e.code?e:{code:'upstream_error',text,message:String(e)}}
-  if(!text)throw {code:'empty_completion'};
+  }finally{clearTimeout(idle);opts.signal&&opts.signal.removeEventListener('abort',onAbort)}
+  if(!text)throw {code:'empty_completion',message:model+': risposta vuota'};
   return {text,truncated:trunc};
+}
+async function gemini(input,opts={}){
+  const key=gkey();if(!key)throw {code:'no_key',message:'manca la chiave Gemini'};
+  const parts=[];for(const b of opts.images||[])parts.push({inline_data:{mime_type:b.type||'image/jpeg',data:await b64(b)}});
+  parts.push({text:typeof input==='string'?input:input.map(t=>t.content).join('\n\n')});
+  const tried=[];let last;
+  for(const model of await gemCandidates()){
+    for(const thinkOff of [true,false]){
+      try{const r=await gemOnce(model,key,parts,opts,thinkOff);store.set('ts_gemini_auto',model);showProv();return r}
+      catch(e){
+        last=e;
+        if(e.code==='cancelled'||e.code==='bad_key'||e.code==='refused'||(e.text&&e.text.length))throw e;
+        if(thinkOff&&e.status===400&&/think|budget/i.test(e.message||''))continue; // model needs thinking: retry with defaults
+        tried.push(model+(e.status?' ('+e.status+')':e.code==='timeout'?' (timeout)':''));
+        break; // try the next model
+      }
+    }
+  }
+  if(last&&tried.length>1)last.message=(last.message||'')+' — modelli provati: '+tried.join(', ');
+  throw last||{code:'upstream_error',message:'nessun modello disponibile'};
 }
 function showProv(){$('#prov').textContent=provider==='claude'?'AI: Claude':gkey()?'AI: Gemini'+(($('#gmodel').value||store.get('ts_gemini_auto',''))?' ('+($('#gmodel').value||store.get('ts_gemini_auto',''))+')':''):'AI: manca la chiave Gemini'}
 async function ai(){
@@ -304,8 +327,10 @@ function err(e){
     invalid_json:'Risposta non leggibile: riprova.',
     upstream_error:'Errore temporaneo di connessione con l\'AI: riprova.',
     no_key:'Manca la chiave Gemini: incollala nelle Impostazioni AI in alto.',
-    bad_key:'Chiave Gemini non valida o senza permessi: controllala nelle Impostazioni AI.'};
-  return (M[c]||('Qualcosa è andato storto: '+((e&&(e.message||c))||String(e))))+(c?' ['+c+']':'');
+    bad_key:'Chiave Gemini non valida o senza permessi: controllala nelle Impostazioni AI.',
+    timeout:'L\'AI non ha risposto in tempo: riprova (o scegli un altro modello nelle Impostazioni AI).'};
+  const det=e&&e.message&&!['not_granted','no_key','cancelled'].includes(c)?' Dettaglio: '+e.message:'';
+  return (M[c]||'Qualcosa è andato storto.')+det+(c?' ['+c+']':'');
 }
 
 
