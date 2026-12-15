@@ -215,7 +215,8 @@ const sampleP=inClaude?claude.use('sample').catch(()=>null):Promise.resolve(null
 let provider=inClaude?null:'gemini',sample=null;
 const GAPI='https://generativelanguage.googleapis.com/v1beta/';
 const DEF_MODEL='gemini-flash-latest';
-const gkey=()=>store.get('ts_gemini_key','');
+const cleanKey=k=>String(k||'').replace(/[^A-Za-z0-9_-]/g,'');
+const gkey=()=>cleanKey(store.get('ts_gemini_key',''));
 const gmodel=()=>$('#gmodel').value||store.get('ts_gemini_auto','')||DEF_MODEL;
 function b64(blob){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>ko(r.error);r.readAsDataURL(blob)})}
 async function gErr(r){let m='';try{m=(await r.json()).error.message||''}catch(e){}
@@ -324,11 +325,18 @@ function err(e){
 // settings panel (only outside Claude)
 if(!inClaude){$('#cfg').hidden=false;if(!gkey())$('#cfg').open=true}
 $('#gkey').value=gkey()?'••••••••':'';
+$('#gkey').addEventListener('focus',e=>{if(/^•+$/.test(e.target.value))e.target.value=''});
+$('#gkey').addEventListener('blur',e=>{if(!e.target.value&&gkey())e.target.value='••••••••'});
+// repair a key saved by an older version with stray characters
+{const raw=store.get('ts_gemini_key','');if(raw&&raw!==gkey()){raw.includes('•')&&gkey().length<30?store.del('ts_gemini_key'):store.set('ts_gemini_key',gkey())}}
 {const m=store.get('ts_gemini_model','');if(m){const o=document.createElement('option');o.value=o.textContent=m;$('#gmodel').append(o);$('#gmodel').value=m}}
 showProv();
 $('#gsave').onclick=async()=>{
-  const v=$('#gkey').value.trim();
-  if(v&&!/^•+$/.test(v)){store.set('ts_gemini_key',v);store.del('ts_gemini_auto')}
+  const raw=$('#gkey').value,v=cleanKey(raw.replace(/•/g,''));
+  if(v){
+    if(!/^[A-Za-z0-9_-]{30,}$/.test(v)){$('#gst').textContent='La chiave sembra incompleta: ricopiala intera da AI Studio.';return}
+    store.set('ts_gemini_key',v);store.del('ts_gemini_auto');
+  }else if(raw&&!/^•+$/.test(raw.trim())){$('#gst').textContent='Chiave non valida.';return}
   if(!gkey()){$('#gst').textContent='Incolla prima la chiave.';return}
   $('#gst').textContent='Verifico la chiave…';
   try{
