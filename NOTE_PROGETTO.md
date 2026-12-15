@@ -26,7 +26,7 @@ Rimossi i residui dell'approccio OCR (trascrizione separata, righe/parole selezi
 
 Contenuto dell'analisi (prompt di progetto): traduzione naturale in italiano (con il testo originale sopra), scomposizione pezzo per pezzo con letture (kana + rōmaji o solo kana) e kanji, analisi di grammatica e stile (tono, dialetti, role language), curiosità; breve e fruibile. Livello JLPT N5–N1 per non rispiegare il noto. Cronologia locale con miniatura della selezione.
 
-Gemini: modello `gemini-flash-latest` (alias del Flash più recente) senza "thinking" per la massima velocità; se non disponibile passa una volta al miglior Flash della chiave.
+Gemini: catena di modelli Flash senza "thinking". Diagnosi del 16/12/2026: i Flash più recenti (flash-latest, 3.8) col piano gratuito rispondono spesso 503 "high demand" o restano in coda senza rispondere. La pagina salta un modello dopo 15 s di silenzio o al primo 503/429, lo segna come occupato per 10 minuti e ricorda quello che ha risposto.
 
 ---
 
@@ -47,6 +47,7 @@ Gemini: modello `gemini-flash-latest` (alias del Flash più recente) senza "thin
 ### Interazione / flusso
 - [ ] **Selezione di un fotogramma da un video** (obiettivo dichiarato): stesso flusso, ma la cattura avviene mettendo in pausa un video / lo stream della camera.
 - [ ] Verificare sul campo la selezione di singole parole: la segmentazione del browser a volte spezza male (es. なにより → な|により); valutare segmentazione fatta dall'AI durante l'OCR.
+- [ ] Gemini gratuito poco affidabile nei picchi (503): valutare piano a pagamento (costo per chiamata molto basso), Flash-Lite, o un altro provider economico come ripiego.
 - [ ] Misurare i tempi reali su telefono della v0.3 (obiettivo: prima riga di traduzione entro pochi secondi). Se ancora lenta: chiedere prima solo Testo + Traduzione e caricare la scomposizione su richiesta.
 - [ ] (storico) OCR: in v0.2.2 usa il modello "veloce" (senza ragionamento, risposta in pochi secondi) con opzione "accurato". Valutare la qualità del veloce su kanji difficili / manga; se insufficiente, OCR on-device + AI solo per l'analisi.
 - [ ] L'analisi usa il modello "default" che ragiona prima di scrivere (10–60 s): troppo per il flusso. Valutare modello veloce per la sola traduzione e analisi completa su richiesta.

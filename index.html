@@ -235,11 +235,11 @@ function rankModels(ms){
 }
 // one streamed request; gives up if nothing arrives for 45 s
 async function gemOnce(model,parts,opts,think){
-  const ac=new AbortController();let idle,got=false;const kick=()=>{clearTimeout(idle);idle=setTimeout(()=>ac.abort('idle'),got?45000:25000)};
+  const ac=new AbortController();let idle,got=false;const kick=()=>{clearTimeout(idle);idle=setTimeout(()=>ac.abort('idle'),got?45000:15000)};
   const onAbort=()=>ac.abort('user');opts.signal&&opts.signal.addEventListener('abort',onAbort);kick();
   const gc={temperature:.4};if(!think)gc.thinkingConfig={thinkingBudget:0};
   let text='',trunc=false;
-  const why=()=>ac.signal.reason==='user'?{code:'cancelled',text}:ac.signal.reason==='idle'?{code:'timeout',text,message:model+': nessun dato per '+(got?45:25)+' s'}:null;
+  const why=()=>ac.signal.reason==='user'?{code:'cancelled',text}:ac.signal.reason==='idle'?{code:'timeout',text,message:model+': nessun dato per '+(got?45:15)+' s'}:null;
   try{
     let r;
     try{r=await fetch(GAPI+'models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse',{method:'POST',signal:ac.signal,
@@ -264,26 +264,41 @@ async function gemOnce(model,parts,opts,think){
   if(!text)throw {code:'empty_completion',message:model+': risposta vuota'};
   return {text,truncated:trunc};
 }
+// Free-tier Flash models are often overloaded (503 "high demand") or queue requests silently.
+// Try models in order, skip busy ones quickly, remember which one answered.
+let modelList=null;
+async function gemChain(){
+  const pick=$('#gmodel').value;if(pick)return [pick];
+  if(!modelList){try{modelList=rankModels(await gemModels())}catch(e){if(e.code==='bad_key')throw e;modelList=[]}}
+  const busy=store.get('ts_gbusy',{}),now=Date.now();
+  const all=[...new Set([store.get('ts_gemini_auto',''),DEF_MODEL,...modelList,'gemini-2.5-flash'].filter(Boolean))];
+  const free=all.filter(m=>!(busy[m]&&now-busy[m]<10*60000)),held=all.filter(m=>!free.includes(m));
+  return [...free,...held].slice(0,7);
+}
+function markBusy(m){const b=store.get('ts_gbusy',{});b[m]=Date.now();store.set('ts_gbusy',b)}
 async function gemini(input,opts={}){
   if(!gkey())throw {code:'no_key'};
   const parts=[];for(const b of opts.images||[])parts.push({inline_data:{mime_type:b.type||'image/jpeg',data:await b64(b)}});
   parts.push({text:input});
-  let model=gmodel();
-  const thinkKey='ts_gthink_'+model;
-  try{
-    const r=await gemOnce(model,parts,opts,store.get(thinkKey,false));showProv(model);return r;
-  }catch(e){
-    // model needs thinking: remember it and retry once
-    if(e.status===400&&/think|budget/i.test(e.message||'')){store.set(thinkKey,true);const r=await gemOnce(model,parts,opts,true);showProv(model);return r}
-    // model missing/overloaded and the user did not pick one: switch to the best available Flash once
-    if(!$('#gmodel').value&&([404,429,500,503].includes(e.status)||e.code==='timeout')&&!(e.text&&e.text.length)){
-      const alt=rankModels(await gemModels()).find(m=>m!==model);
-      if(alt){store.set('ts_gemini_auto',alt);
-        try{const r=await gemOnce(alt,parts,opts,store.get('ts_gthink_'+alt,false));showProv(alt);return r}
-        catch(e2){e2.message=(e2.message||'')+' — prima: '+(e.message||e.code);throw e2}}
+  const tried=[];let last=null;
+  for(const model of await gemChain()){
+    const tk='ts_gthink_'+model;
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        if(tried.length&&opts.onStatus)opts.onStatus('Modelli occupati ('+tried.join(', ')+'): provo '+model+'…');
+        const r=await gemOnce(model,parts,opts,store.get(tk,false));
+        store.set('ts_gemini_auto',model);showProv(model);return r;
+      }catch(e){
+        last=e;
+        if(e.code==='cancelled'||e.code==='bad_key'||e.code==='refused'||(e.text&&e.text.length))throw e;
+        if(attempt===0&&e.status===400&&/think|budget/i.test(e.message||'')){store.set(tk,true);continue}
+        if([429,500,503,404].includes(e.status)||e.code==='timeout'||e.code==='empty_completion'){markBusy(model);tried.push(model.replace(/^gemini-/,'')+(e.status?' '+e.status:' timeout'));break}
+        throw e;
+      }
     }
-    throw e;
   }
+  if(last)last.message='tutti i modelli provati sono occupati o non rispondono ('+tried.join(', ')+'). Riprova tra qualche minuto. Ultimo errore: '+(last.message||last.code);
+  throw last||{code:'upstream_error',message:'nessun modello disponibile'};
 }
 function aiName(m){return provider==='claude'?'Claude':provider==='gemini'?'Gemini · '+(m||gmodel()):inClaude?'Claude':'Gemini'}
 function showProv(m){
@@ -492,12 +507,13 @@ async function analyze(){
   if(my.signal.aborted)return;
   const t0=performance.now();let first=0,a='';
   const H=()=>head(thumb,first?'prima risposta in '+(first/1000).toFixed(1)+' s':'',aiName());
-  const tick=()=>{if(first)return;const n=((performance.now()-t0)/1000).toFixed(0);out.innerHTML=H()+'<div class="status"><i class="dot"></i>Analizzo la selezione… '+n+' s</div>';note('Analizzo… '+n+' s',0,1)};
+  let sw='';
+  const tick=()=>{if(first)return;const n=((performance.now()-t0)/1000).toFixed(0);out.innerHTML=H()+'<div class="status"><i class="dot"></i>Analizzo la selezione… '+n+' s</div>'+(sw?'<p class="small">'+esc(sw)+'</p>':'');note('Analizzo… '+n+' s'+(sw?' · '+sw:''),0,1)};
   tick();const iv=setInterval(tick,1000);
   $('#stop').hidden=false;
   if(matchMedia('(max-width:899px)').matches)out.scrollIntoView({behavior:'smooth',block:'start'});
   try{
-    const opts={images:[b],signal:my.signal,onText:({text})=>{if(!first){first=performance.now()-t0;note('')}a=text;out.innerHTML=H()+md(text)}};
+    const opts={images:[b],signal:my.signal,onStatus:t=>{sw=t;tick()},onText:({text})=>{if(!first){first=performance.now()-t0;note('')}a=text;out.innerHTML=H()+md(text)}};
     if(provider==='claude')opts.modelTier='quick';
     const r=await ai(prompt(),opts);
     a=r.text;const tot=((performance.now()-t0)/1000).toFixed(1);
