@@ -30,6 +30,8 @@ select{min-height:44px;border:1px solid var(--line);background:var(--card);borde
 #cfg .box{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-top:6px}
 #cfg input,#cfg select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
 #prov{font-size:13px;color:var(--mute);font-weight:500}
+#aib{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--card)}#aib i{width:8px;height:8px;border-radius:50%;background:var(--mute)}#aib.cl i{background:#d97757}#aib.gm i{background:#4285f4}
+#gtest-out{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin:0}
 main{max-width:1240px;margin:0 auto;padding:0 16px 40px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}#out{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
 .ctl{display:grid;gap:12px}
@@ -95,6 +97,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 <header>
   <h1>Trad <span>Snap</span></h1>
   <div class="opts">
+    <span id="aib" role="status"><i></i><span>AI: …</span></span>
     <label>Livello JLPT <select id="level"></select></label>
     <label>Lettura <select id="read-mode"><option value="kr">kana + rōmaji</option><option value="k">solo kana</option></select></label>
   </div>
@@ -109,6 +112,8 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
     <label class="t" for="gmodel">Modello</label>
     <select id="gmodel"><option value="">automatico (gemini-flash-latest)</option></select>
     <p class="small" id="gst" style="margin:0"></p>
+    <div class="row"><button class="btn" id="gtest">Prova connessione Gemini</button></div>
+    <pre id="gtest-out" hidden></pre>
   </div>
 </details>
 
@@ -278,7 +283,13 @@ async function gemini(input,opts={}){
     throw e;
   }
 }
-function showProv(m){$('#prov').textContent=provider==='claude'?'· Claude':gkey()?'· Gemini ('+(m||gmodel())+')':'· manca la chiave'}
+function aiName(m){return provider==='claude'?'Claude':provider==='gemini'?'Gemini · '+(m||gmodel()):inClaude?'Claude':'Gemini'}
+function showProv(m){
+  $('#prov').textContent=provider==='claude'?'· Claude':gkey()?'· Gemini ('+(m||gmodel())+')':'· manca la chiave';
+  const b=$('#aib');b.className=(provider==='claude'||(provider===null&&inClaude))?'cl':'gm';
+  b.lastChild.textContent='AI: '+((provider==='gemini'&&!gkey())?'Gemini (manca la chiave)':aiName(m));
+}
+sampleP.then(s=>{if(provider===null){sample=s;provider=s?'claude':'gemini';if(!s)$('#cfg').hidden=false;showProv()}});
 function openCfg(t){$('#cfg').hidden=false;$('#cfg').open=true;$('#gst').textContent=t||'';$('#cfg').scrollIntoView({behavior:'smooth',block:'start'})}
 async function getAI(){
   if(provider==='claude')return sample;
@@ -328,6 +339,14 @@ $('#gsave').onclick=async()=>{
   }catch(e){$('#gst').textContent=err(e)}
 };
 $('#gdel').onclick=()=>{store.del('ts_gemini_key');store.del('ts_gemini_auto');$('#gkey').value='';$('#gst').textContent='Chiave cancellata da questo browser.';showProv()};
+$('#gtest').onclick=async()=>{
+  const o=$('#gtest-out');o.hidden=false;
+  if(!gkey()){o.textContent='Manca la chiave: incollala sopra e premi "Salva e verifica".';return}
+  o.textContent='Provo '+gmodel()+'…';const t0=performance.now();
+  try{const r=await gemini('Rispondi solo con la parola OK.',{});
+    o.textContent='Funziona: "'+r.text.trim().slice(0,40)+'" in '+((performance.now()-t0)/1000).toFixed(1)+' s con '+gmodel();}
+  catch(e){o.textContent='ERRORE ['+(e.code||'?')+(e.status?' '+e.status:'')+'] con '+gmodel()+'\n'+(e.message||JSON.stringify(e))+'\n\nCopia questo testo e incollalo nella chat.'}
+};
 $('#gmodel').onchange=()=>{store.set('ts_gemini_model',$('#gmodel').value);showProv()};
 
 // ---------- capture: live camera, photo, file ----------
@@ -429,7 +448,7 @@ function md(s){
   }
   close();return h;
 }
-function head(thumb,extra){return (thumb&&/^data:image\/jpeg;base64,/.test(thumb)?'<img id="sel" alt="Selezione analizzata" src="'+esc(thumb)+'">':'')+'<p id="meta">'+esc(LANG.levelSys+' '+level.value+(extra?' · '+extra:''))+'</p>'}
+function head(thumb,extra,who){return (thumb&&/^data:image\/jpeg;base64,/.test(thumb)?'<img id="sel" alt="Selezione analizzata" src="'+esc(thumb)+'">':'')+'<p id="meta">'+esc((who?'Analizzato con '+who+' · ':'')+LANG.levelSys+' '+level.value+(extra?' · '+extra:''))+'</p>'}
 
 async function analyze(){
   if(!blob)return;
@@ -440,7 +459,7 @@ async function analyze(){
   const {b,thumb}=await selection();
   if(my.signal.aborted)return;
   const t0=performance.now();let first=0,a='';
-  const H=()=>head(thumb,first?'prima risposta in '+(first/1000).toFixed(1)+' s':'');
+  const H=()=>head(thumb,first?'prima risposta in '+(first/1000).toFixed(1)+' s':'',aiName());
   const tick=()=>{if(first)return;const n=((performance.now()-t0)/1000).toFixed(0);out.innerHTML=H()+'<div class="status"><i class="dot"></i>Analizzo la selezione… '+n+' s</div>';note('Analizzo… '+n+' s',0,1)};
   tick();const iv=setInterval(tick,1000);
   $('#stop').hidden=false;
@@ -450,10 +469,10 @@ async function analyze(){
     if(provider==='claude')opts.modelTier='quick';
     const r=await ai(prompt(),opts);
     a=r.text;const tot=((performance.now()-t0)/1000).toFixed(1);
-    out.innerHTML=head(thumb,'prima risposta in '+(first/1000).toFixed(1)+' s · completa in '+tot+' s')+md(a)+(r.truncated?'<p class="small">Risposta troncata.</p>':'');
+    const who=aiName();out.innerHTML=head(thumb,'prima risposta in '+(first/1000).toFixed(1)+' s · completa in '+tot+' s',who)+md(a)+(r.truncated?'<p class="small">Risposta troncata.</p>':'');
     note('');
     const tr=((a.split(/##\s*Traduzione/i)[1]||'').split(/\n##\s/)[0]||'').split('\n').map(x=>x.trim()).filter(Boolean);
-    hist=[{thumb,a,o:(tr[0]||'').replace(/\*/g,''),tr:(tr[1]||'').replace(/^"|"$/g,''),d:Date.now()},...hist].slice(0,20);
+    hist=[{thumb,a,who,o:(tr[0]||'').replace(/\*/g,''),tr:(tr[1]||'').replace(/^"|"$/g,''),d:Date.now()},...hist].slice(0,20);
     store.set('ts_hist2',hist);drawHist();
   }catch(e){
     if(ctrl!==my)return; // superseded by a newer selection
@@ -467,7 +486,7 @@ function drawHist(){
   $('#hist').hidden=!hist.length;
   $('#hl').innerHTML=hist.map((h,i)=>'<button class="hi" data-i="'+i+'">'+(h.thumb&&/^data:image\/jpeg;base64,/.test(h.thumb)?'<img alt="" src="'+esc(h.thumb)+'">':'')+'<span>'+esc(h.o)+'<br><span class="small">'+esc(h.tr)+'</span></span></button>').join('');
 }
-$('#hl').onclick=e=>{const b=e.target.closest('.hi');if(!b)return;const h=hist[+b.dataset.i];out.innerHTML=head(h.thumb,'dalla cronologia')+md(h.a);out.scrollIntoView({behavior:'smooth',block:'start'})};
+$('#hl').onclick=e=>{const b=e.target.closest('.hi');if(!b)return;const h=hist[+b.dataset.i];out.innerHTML=head(h.thumb,'dalla cronologia',h.who)+md(h.a);out.scrollIntoView({behavior:'smooth',block:'start'})};
 drawHist();
 }
 </script>
