@@ -15,26 +15,18 @@
 - **Online (GitHub Pages, pubblico):** https://federicospc.github.io/trad-snap/ — camera dal vivo + **Gemini** con la chiave dell'utente salvata solo nel browser (scelta automatica del modello Flash stabile più recente).
 - **Artifact Claude:** https://claude.ai/artifact/4bxhtp3TehXXC1dfqzhzxp — stessa pagina, usa l'AI di Claude; camera solo tramite foto.
 
-## Stato attuale — Prototipo v0.4
+## Stato attuale — Prototipo v0.5
 
-- Pagina web pubblicata come artifact Claude, apribile anche dall'app Claude su telefono.
-- Cattura: **foto tramite fotocamera nativa** (input file con `capture`) o immagine dalla galleria/screenshot.
-  - Nota: dentro l'artifact la camera *live* (`getUserMedia`) è bloccata dal sandbox, quindi si scatta una foto e la si analizza.
-- Ritaglio opzionale della zona di interesse trascinando sull'immagine.
-- **v0.3 – Un solo passaggio (come in chat):** appena scattata/caricata la foto, una sola chiamata AI con l'immagine legge il testo ("## Testo") e subito dopo traduce e spiega, con la risposta che compare man mano. Niente più OCR separato (in v0.2 erano due chiamate in serie: troppo lente, > 30 s).
-- Dopo l'analisi le righe lette diventano selezionabili: si possono scegliere righe/parole e premere "Analizza testo" per un approfondimento mirato.
-- Opzione **Risposta: rapida** (modello veloce, default) / **approfondita** (modello che ragiona prima di scrivere, 10–60 s).
-- Contenuto dell'analisi (prompt di progetto):
-  1. Traduzione naturale in italiano
-  2. Scomposizione pezzo per pezzo (rōmaji + vocaboli e kanji)
-  3. Grammatica e stile (tono, dialetti/modi di parlare, curiosità)
-  4. Breve e fruibile
-- Livello utente con la scala della certificazione più nota della lingua: per il giapponese **JLPT N5–N1** (default N3). L'AI non rispiega ciò che a quel livello si dovrebbe sapere.
-- **Selezione di singole parole** dentro le righe scelte (segmentazione automatica; parole adiacenti selezionate vengono unite). L'AI traduce tutta la frase ma spiega solo i pezzi scelti.
-- **Lettura**: kana + rōmaji oppure solo kana (impostazione salvata).
-- Formato dell'analisi modellato sull'esempio fornito dall'utente (frase del "vecchio saggio" con じゃ): Traduzione → Scomposizione pezzo per pezzo (per riga, con sotto-punti per kanji/suffissi) → Analisi dello stile con tema → Curiosità.
-- Pulsanti "Prova" (immagine di esempio stile dialogo di gioco / solo testo) per testare senza camera.
-- Cronologia locale delle ultime analisi (solo su quel dispositivo).
+Flusso "come una chat": **cattura → selezione → analisi**.
+1. Cattura un'immagine: camera dal vivo (fotogramma), foto o screenshot. La cattura **non** avvia nulla.
+2. Trascini sopra la frase o la parola che vuoi capire (oppure "Analizza tutta l'immagine").
+3. Al rilascio, **una sola richiesta**: immagine della selezione + prompt di analisi → AI (Gemini Flash fuori da Claude, Claude dentro l'artifact). La risposta arriva in streaming e la pagina mostra il tempo alla prima risposta e quello totale.
+
+Rimossi i residui dell'approccio OCR (trascrizione separata, righe/parole selezionabili, campo testo): la precisione si ottiene con la selezione sull'immagine.
+
+Contenuto dell'analisi (prompt di progetto): traduzione naturale in italiano (con il testo originale sopra), scomposizione pezzo per pezzo con letture (kana + rōmaji o solo kana) e kanji, analisi di grammatica e stile (tono, dialetti, role language), curiosità; breve e fruibile. Livello JLPT N5–N1 per non rispiegare il noto. Cronologia locale con miniatura della selezione.
+
+Gemini: modello `gemini-flash-latest` (alias del Flash più recente) senza "thinking" per la massima velocità; se non disponibile passa una volta al miglior Flash della chiave.
 
 ---
 
@@ -53,6 +45,7 @@
 - [ ] Metrica "sto smettendo di controllare?" — frequenza di consultazione nel tempo come indicatore di progresso.
 
 ### Interazione / flusso
+- [ ] **Selezione di un fotogramma da un video** (obiettivo dichiarato): stesso flusso, ma la cattura avviene mettendo in pausa un video / lo stream della camera.
 - [ ] Verificare sul campo la selezione di singole parole: la segmentazione del browser a volte spezza male (es. なにより → な|により); valutare segmentazione fatta dall'AI durante l'OCR.
 - [ ] Misurare i tempi reali su telefono della v0.3 (obiettivo: prima riga di traduzione entro pochi secondi). Se ancora lenta: chiedere prima solo Testo + Traduzione e caricare la scomposizione su richiesta.
 - [ ] (storico) OCR: in v0.2.2 usa il modello "veloce" (senza ragionamento, risposta in pochi secondi) con opzione "accurato". Valutare la qualità del veloce su kanji difficili / manga; se insufficiente, OCR on-device + AI solo per l'analisi.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trad Snap</title>
-<meta name="claude:search" content="Trad Snap is a prototype language-learning tool: take a photo of foreign text from a game screen, subtitle, manga or book, pick the lines or single words you want, and get an AI translation with a piece-by-piece breakdown and a short style note. It looks like a camera viewfinder over a clean ink-on-paper reading panel with a vermilion accent. Similar to Google Lens or Language Reactor, focused on Japanese study with JLPT levels and explanations in Italian.">
+<meta name="claude:search" content="Trad Snap is a prototype language-learning tool: capture a photo or camera frame of foreign text from a game screen, subtitle, manga or book, drag over the phrase you want, and get an AI translation with a piece-by-piece breakdown and a short style note. It looks like a camera viewfinder over a clean ink-on-paper reading panel with a vermilion accent. Similar to Google Lens or Language Reactor, focused on Japanese study with JLPT levels and explanations in Italian.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -15,58 +15,54 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
-button,input,select,textarea{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+a{color:var(--acc)}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;max-width:1240px;margin:0 auto}
 h1{font-size:28px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.01em}
 h1 span{color:var(--acc)}
 .opts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;color:var(--mute)}
 .opts label{display:flex;gap:6px;align-items:center}
-.opts select{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px;font-size:16px}
+select{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px;font-size:16px}
+#cfg{max-width:1240px;margin:0 auto 12px;padding:0 16px}
+#cfg summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
+#cfg .box{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-top:6px}
+#cfg input,#cfg select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
+#prov{font-size:13px;color:var(--mute);font-weight:500}
 main{max-width:1240px;margin:0 auto;padding:0 16px 40px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}#out{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+.ctl{display:grid;gap:12px}
 #view{background:var(--view);border-radius:18px;overflow:hidden;position:relative;min-height:40vh;display:grid;place-items:center;color:#d9d6cf}
 #empty{text-align:center;padding:32px 20px;display:grid;gap:16px;justify-items:center}
-#empty p{margin:0;max-width:32ch;color:#a9a59c;font-size:15px}
+#empty p{margin:0;max-width:34ch;color:#a9a59c;font-size:15px}
 .big{font-size:22px;font-weight:700;color:#fff;max-width:20ch;line-height:1.25}
 .corner{position:absolute;width:34px;height:34px;border:3px solid var(--acc)}
 .c1{top:14px;left:14px;border-right:0;border-bottom:0}.c2{top:14px;right:14px;border-left:0;border-bottom:0}
 .c3{bottom:14px;left:14px;border-right:0;border-top:0}.c4{bottom:14px;right:14px;border-left:0;border-top:0}
-#stage{position:relative;display:none;width:fit-content;touch-action:none;user-select:none;-webkit-user-select:none;line-height:0}
-#stage img{display:block;max-width:100%;max-height:70vh;pointer-events:none;-webkit-user-drag:none;user-drag:none;-webkit-touch-callout:none}
-#st{min-height:24px;font-size:15px;color:var(--mute);display:flex;align-items:center;gap:10px}#st.e{color:var(--acc);font-weight:500}#st:empty{display:none}
 #live{position:relative;line-height:0}#live video{display:block;max-width:100%;max-height:70vh;background:#000}
 #shoot{position:absolute;left:50%;bottom:16px;transform:translateX(-50%)}
-#cfg{max-width:1240px;margin:0 auto 12px;padding:0 16px}#cfg summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:15px}
-#cfg .box{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-top:6px}
-#cfg input,#cfg select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
-#prov{font-size:13px;color:var(--mute)}
-#crop{position:absolute;border:2px solid var(--acc);box-shadow:0 0 0 9999px rgba(0,0,0,.5);display:none;pointer-events:none}
-#hint{margin:0}
+#stage{position:relative;width:fit-content;touch-action:none;user-select:none;-webkit-user-select:none;line-height:0;cursor:crosshair}
+#stage img{display:block;max-width:100%;max-height:70vh;pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+#crop{position:absolute;border:2px solid var(--acc);box-shadow:0 0 0 9999px rgba(0,0,0,.55);pointer-events:none}
+#hint{margin:0;font-size:15px}
+#hint b{color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:10px}
-.btn{min-height:48px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.btn{min-height:48px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:inherit}
 .btn.p{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 .btn.q{border-style:dashed}
 .btn:disabled{opacity:.45;cursor:default}
 .btn svg{width:20px;height:20px}
-.snap{width:84px;height:84px;border-radius:50%;border:4px solid #fff;background:var(--acc);display:grid;place-items:center;color:#fff;cursor:pointer}
+.snap{width:84px;height:84px;border-radius:50%;border:4px solid #fff;background:var(--acc);display:grid;place-items:center;color:#fff;cursor:pointer;padding:0}
 .snap svg{width:34px;height:34px}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.ctl{display:grid;gap:12px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.ln{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px;line-height:1.35;text-align:start}
-.ln[aria-pressed=true]{background:var(--hi);border-color:transparent}
-.wd{min-height:44px;min-width:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:20px;line-height:1.3}
-.wd[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .t{font-size:14px;color:var(--mute);font-weight:500}
-.t b{color:var(--ink)}
-textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px;font-size:18px;line-height:1.45;resize:vertical}
+#st{min-height:24px;font-size:15px;color:var(--mute);display:flex;align-items:center;gap:10px}#st.e{color:var(--acc);font-weight:500}#st:empty{display:none}
 #out{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;min-height:200px}
 #out h2{font-size:16px;margin:24px 0 8px;color:var(--acc);font-weight:700}
 #out h3{font-size:15px;margin:14px 0 6px;font-weight:700}
 #out h2:first-child{margin-top:0}
-#out .tr{font-size:22px;line-height:1.35;font-weight:700;margin:0 0 4px}
+#out .tr{font-size:21px;line-height:1.4;font-weight:700;margin:0 0 6px}
 #out p{margin:0 0 8px}
 #out ul,#out ol{margin:0 0 8px;padding-inline-start:0;list-style:none;display:grid;gap:2px}
 #out ol{counter-reset:n}
@@ -77,24 +73,22 @@ textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:1
 #out ul li:last-child{border-bottom:0}
 #out strong{font-weight:700}
 #out .jp{font-size:19px}
-#src{font-size:20px;line-height:1.4;padding:10px 14px;background:var(--hi);border-radius:10px;margin:0 0 6px;font-weight:500;white-space:pre-line}
-#focus{margin:0 0 16px;font-size:14px;color:var(--mute)}
+#sel{display:block;max-width:100%;max-height:120px;border-radius:10px;margin:0 0 6px}
+#meta{margin:0 0 14px;font-size:13px;color:var(--mute)}
 .ph{color:var(--mute);font-size:15px}
 .ph b{color:var(--ink)}
 .status{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:15px}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--acc);animation:p 1s infinite alternate}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--acc);animation:p 1s infinite alternate;flex:none}
 @keyframes p{to{opacity:.2}}
 @media(prefers-reduced-motion:reduce){.dot{animation:none}}
 .err{color:var(--acc);font-weight:500}
-#out .jt{font-size:21px;line-height:1.4;font-weight:500;margin:0 0 2px}
 #hist{max-width:1240px;margin:0 auto;padding:0 16px 48px}
 #hist h3{font-size:18px;margin:0 0 10px}
 #hl{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
-.hi{text-align:start;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px;min-height:44px}
-.hi b{display:block;font-size:17px;line-height:1.35}
-.hi span{font-size:14px;color:var(--mute)}
+.hi{text-align:start;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;min-height:44px;display:grid;gap:6px}
+.hi img{max-width:100%;max-height:60px;border-radius:6px;justify-self:start}
+.hi span{font-size:15px;line-height:1.35}
 .small{font-size:13px;color:var(--mute)}
-.link{background:none;border:0;padding:0 4px;color:var(--acc);font-weight:700;min-height:32px;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -106,14 +100,14 @@ textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:1
   </div>
 </header>
 <details id="cfg" hidden>
-  <summary>Impostazioni AI · <span id="prov">&nbsp;</span></summary>
+  <summary>Impostazioni AI <span id="prov"></span></summary>
   <div class="box">
-    <p class="t" style="margin:0">Fuori da Claude la pagina usa <b>Google Gemini</b>. Crea una chiave gratuita su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (aistudio.google.com/apikey) e incollala qui. Resta salvata solo in questo browser e viene inviata solo a Google.</p>
+    <p class="t" style="margin:0">Fuori da Claude la pagina usa <b>Google Gemini Flash</b>. Crea una chiave gratuita su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> e incollala qui. Resta salvata solo in questo browser e viene inviata solo a Google.</p>
     <label class="t" for="gkey">Chiave API Gemini</label>
     <input id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="Incolla la chiave">
     <div class="row"><button class="btn p" id="gsave">Salva e verifica</button><button class="btn" id="gdel">Cancella chiave</button></div>
     <label class="t" for="gmodel">Modello</label>
-    <select id="gmodel"><option value="">automatico (Flash più recente)</option></select>
+    <select id="gmodel"><option value="">automatico (gemini-flash-latest)</option></select>
     <p class="small" id="gst" style="margin:0"></p>
   </div>
 </details>
@@ -127,47 +121,30 @@ textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:1
         <label class="snap" for="cam" aria-label="Scatta una foto">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
         </label>
-        <p>Sottotitoli, schermate di gioco, manga, pagine. Scatta, scegli frase o parole, leggi la spiegazione.</p>
+        <p>Scatta o carica un'immagine, poi trascina sopra la frase che vuoi capire.</p>
       </div>
       <div id="live" hidden><video id="vid" playsinline muted autoplay></video>
-        <button class="snap" id="shoot" aria-label="Scatta dal vivo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
-      <div id="stage"><img id="img" alt="Foto scattata" draggable="false"><div id="crop"></div></div>
+        <button class="snap" id="shoot" aria-label="Cattura il fotogramma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
+      <div id="stage" hidden><img id="img" alt="Immagine catturata" draggable="false"><div id="crop" hidden></div></div>
     </div>
     <p id="hint" class="t" hidden></p>
     <input type="file" id="cam" accept="image/*" capture="environment">
     <input type="file" id="gal" accept="image/*">
     <div class="row">
-      <label class="btn p" for="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Scatta</label>
-      <button class="btn" id="golive" hidden>Camera dal vivo</button>
+      <button class="btn p" id="golive" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h12v10H3zM15 10l6-3v10l-6-3"/></svg>Camera dal vivo</button>
+      <label class="btn" id="snapbtn" for="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Scatta foto</label>
       <label class="btn" for="gal">Immagine / screenshot</label>
-      <button class="btn" id="read" hidden>Analizza foto</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="whole" hidden>Analizza tutta l'immagine</button>
+      <button class="btn" id="stop" hidden>Ferma</button>
+      <button class="btn q" id="demo">Prova con un'immagine di esempio</button>
     </div>
     <div id="st" role="status" aria-live="polite"></div>
-    <div class="row">
-      <button class="btn q" id="demo-img">Prova: immagine di esempio</button>
-      <button class="btn q" id="demo-txt">Prova: solo testo</button>
-    </div>
-
-    <div id="pick" hidden class="ctl">
-      <div class="t">Vuoi approfondire? Tocca le righe da analizzare di nuovo</div>
-      <div id="lines" class="chips"></div>
-    </div>
-    <div class="ctl">
-      <label class="t" for="txt">Testo da analizzare (puoi anche scriverlo o incollarlo)</label>
-      <textarea id="txt" placeholder="例：この子らが無事でなによりじゃ。"></textarea>
-    </div>
-    <div id="wpick" hidden class="ctl">
-      <div class="t">Facoltativo: tocca le parole su cui vuoi concentrarti <button class="link" id="wclear" hidden>azzera</button></div>
-      <div id="words" class="chips"></div>
-    </div>
-    <div class="row">
-      <button class="btn" id="go">Analizza testo</button>
-      <button class="btn" id="stop" hidden>Ferma</button>
-    </div>
   </section>
 
   <section id="out" aria-live="polite">
-    <p class="ph"><b>Come funziona.</b> Scatta o carica una foto: il testo viene letto, tradotto e spiegato subito. Se vuoi, ritaglia una zona e premi "Analizza foto", oppure scegli righe e parole e premi "Analizza testo".</p>
+    <p class="ph"><b>Come funziona.</b> 1. Cattura un'immagine (camera, foto o screenshot). 2. Trascina sopra la frase o la parola che vuoi capire. 3. Appena lasci, la selezione va all'AI e qui arrivano traduzione, scomposizione e stile.</p>
   </section>
 </main>
 
@@ -182,352 +159,262 @@ textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:1
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mem={};
-const store={get(k,d){try{const v=localStorage.getItem(k);if(v!=null)return JSON.parse(v)}catch(e){}return k in mem?mem[k]:d},set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);if(v!=null)return JSON.parse(v)}catch(e){}return k in mem?mem[k]:d},
+  set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+  del(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}};
 
-// Language config — other languages later (different level systems: CEFR, HSK, TOPIK…)
+// Language config — other languages later (each with its own level system: CEFR, HSK, TOPIK…)
 const LANG={code:'ja',name:'giapponese',levelSys:'JLPT',levels:['N5','N4','N3','N2','N1'],def:'N3'};
 const DST='italiano';
-const DEMO='…まあまあ。\nこの子らが無事でなによりじゃ。';
 
-const out=$('#out'),img=$('#img'),stage=$('#stage'),cropEl=$('#crop'),txt=$('#txt'),level=$('#level'),rmode=$('#read-mode');
+const out=$('#out'),img=$('#img'),stage=$('#stage'),cropEl=$('#crop'),level=$('#level'),rmode=$('#read-mode'),st=$('#st');
 level.innerHTML=LANG.levels.map(l=>'<option>'+l+'</option>').join('');
-const sv=store.get('ts_level_'+LANG.code,LANG.def);level.value=LANG.levels.includes(sv)?sv:LANG.def;
+{const v=store.get('ts_level_'+LANG.code,LANG.def);level.value=LANG.levels.includes(v)?v:LANG.def}
 level.onchange=()=>store.set('ts_level_'+LANG.code,level.value);
 rmode.value=store.get('ts_rmode','kr')==='k'?'k':'kr';
 rmode.onchange=()=>store.set('ts_rmode',rmode.value);
 
-
-let blob=null,crop=null,ctrl=null,hist=store.get('ts_hist',[]),sel=new Set();
-const sampleP=window.claude?claude.use('sample').catch(()=>null):Promise.resolve(null);
-let sample;sampleP.then(s=>{sample=s});
-
-const st=$('#st');
 function note(t,e,b){st.className=e?'e':'';st.innerHTML=t?(b?'<i class="dot"></i>':'')+esc(t):''}
-function msg(t,err){out.innerHTML='<p class="'+(err?'err':'ph')+'">'+esc(t)+'</p>';note(t,err)}
-function busy(t){out.innerHTML='<div class="status"><i class="dot"></i>'+esc(t)+'</div>';note(t,0,1)}
-// --- AI providers: Claude when the page runs inside a Claude artifact, Gemini (user's own key) anywhere else
+function msg(t,e){out.innerHTML='<p class="'+(e?'err':'ph')+'">'+esc(t)+'</p>';note(t,e)}
+
+// ---------- the analysis prompt (the user's own prompt, applied to the selected image region) ----------
+function prompt(){
+  const reading=rmode.value==='k'
+    ?'Letture SOLO in kana (hiragana) tra parentesi, mai rōmaji; se il pezzo è già in kana ometti la parentesi.'
+    :'Letture tra parentesi come (hiragana · rōmaji Hepburn); se il pezzo è già in kana scrivi solo (rōmaji).';
+  return `Nell'immagine c'è una frase o parte di frase in ${LANG.name} (da un videogioco, sottotitolo, manga o libro) selezionata da uno studente italiano di livello ${LANG.levelSys} ${level.value}. Non spiegare ciò che a quel livello dovrebbe già sapere.
+
+Per tutto il testo selezionato fai:
+1. Traduzione naturale in ${DST}.
+2. Scomposizione pezzo per pezzo (lettura e spiegazione dei singoli vocaboli e kanji).
+3. Analisi grammaticale e dello stile: sfumature di tono, eventuali dialetti o modi di parlare particolari del personaggio, qualche curiosità utile.
+4. Non troppo lunga né approfondita: deve restare fruibile.
+
+Formato (Markdown semplice):
+## Traduzione
+**testo originale come appare** (ignora i furigana piccoli, usali solo per la lettura)
+"traduzione naturale"
+## Scomposizione pezzo per pezzo
+- **pezzo** (lettura): significato e ruolo; sotto-punti indentati di due spazi per kanji o suffissi interessanti. Se ci sono più righe usa "### Prima riga", "### Seconda riga"…
+## Analisi dello stile: <tema>
+1. … (2–4 punti brevi)
+## Curiosità: <argomento>
+(solo se davvero utile)
+
+${reading} Nessuna premessa o conclusione.`;
+}
+
+// ---------- AI providers: Claude inside a Claude artifact, Gemini (user's own key) anywhere else ----------
 const inClaude=!!window.claude;
-let provider=null;
+const sampleP=inClaude?claude.use('sample').catch(()=>null):Promise.resolve(null);
+let provider=inClaude?null:'gemini',sample=null;
 const GAPI='https://generativelanguage.googleapis.com/v1beta/';
+const DEF_MODEL='gemini-flash-latest';
 const gkey=()=>store.get('ts_gemini_key','');
+const gmodel=()=>$('#gmodel').value||store.get('ts_gemini_auto','')||DEF_MODEL;
 function b64(blob){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>ko(r.error);r.readAsDataURL(blob)})}
 async function gErr(r){let m='';try{m=(await r.json()).error.message||''}catch(e){}
-  const code=r.status===429?'rate_limited':(r.status===400&&/api key/i.test(m))||r.status===401||r.status===403?'bad_key':'upstream_error';
-  return {code,message:'Gemini '+r.status+(m?': '+m:'')}}
-async function gemModels(key){
-  const r=await fetch(GAPI+'models?pageSize=200',{headers:{'x-goog-api-key':key}});
+  const code=r.status===429?'rate_limited':((r.status===400&&/api key/i.test(m))||r.status===401||r.status===403)?'bad_key':'upstream_error';
+  return {code,status:r.status,message:'Gemini '+r.status+(m?': '+m:'')}}
+async function gemModels(){
+  const r=await fetch(GAPI+'models?pageSize=200',{headers:{'x-goog-api-key':gkey()}});
   if(!r.ok)throw await gErr(r);
   const j=await r.json();
   return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/i.test(m.name)&&!/image|tts|audio|live|embed|8b/i.test(m.name)).map(m=>m.name.replace(/^models\//,''));
 }
 function rankModels(ms){
-  const sc=n=>{const v=parseFloat((n.match(/(\d+(\.\d+)?)/)||[0,0])[1]);
-    return (/^gemini-\d+(\.\d+)?-flash$/.test(n)?1000:0)+(n==='gemini-flash-latest'?900:0)+v*100-(/preview|exp/i.test(n)?100:0)-(/lite/i.test(n)?20:0)-(/\d{3,}$/.test(n)?1:0)};
+  const sc=n=>(n===DEF_MODEL?2000:0)+(/^gemini-\d+(\.\d+)?-flash$/.test(n)?1000:0)+parseFloat((n.match(/(\d+(\.\d+)?)/)||[0,0])[1])*100-(/preview|exp/i.test(n)?100:0)-(/lite/i.test(n)?20:0);
   return ms.slice().sort((a,b)=>sc(b)-sc(a));
 }
-function bestModel(ms){return rankModels(ms)[0]||''}
-async function gemCandidates(){
-  const pick=$('#gmodel').value;if(pick)return [pick];
-  const last=store.get('ts_gemini_auto','');
-  let ms=[];try{ms=rankModels(await gemModels(gkey()))}catch(e){if(e.code==='bad_key')throw e;if(!last)throw e}
-  return [...new Set([last,...ms].filter(Boolean))].slice(0,5);
-}
-async function gemOnce(model,key,parts,opts,thinkOff){
-  // abort if Gemini sends nothing for 45 s, so the page never waits forever
+// one streamed request; gives up if nothing arrives for 45 s
+async function gemOnce(model,parts,opts,think){
   const ac=new AbortController();let idle;const kick=()=>{clearTimeout(idle);idle=setTimeout(()=>ac.abort('idle'),45000)};
   const onAbort=()=>ac.abort('user');opts.signal&&opts.signal.addEventListener('abort',onAbort);kick();
-  const gc={temperature:.4};if(thinkOff)gc.thinkingConfig={thinkingBudget:0};
+  const gc={temperature:.4};if(!think)gc.thinkingConfig={thinkingBudget:0};
   let text='',trunc=false;
+  const why=()=>ac.signal.reason==='user'?{code:'cancelled',text}:ac.signal.reason==='idle'?{code:'timeout',text,message:model+': nessun dato per 45 s'}:null;
   try{
     let r;
     try{r=await fetch(GAPI+'models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse',{method:'POST',signal:ac.signal,
-      headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:gc})})}
-    catch(e){throw ac.signal.reason==='user'?{code:'cancelled'}:ac.signal.reason==='idle'?{code:'timeout',message:model+': nessuna risposta in 45 s'}:{code:'upstream_error',message:'connessione a Gemini fallita ('+(e.message||e)+')'}}
-    if(!r.ok){const e=await gErr(r);e.status=r.status;e.model=model;throw e}
+      headers:{'content-type':'application/json','x-goog-api-key':gkey()},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:gc})})}
+    catch(e){throw why()||{code:'upstream_error',message:'connessione a Gemini fallita ('+(e.message||e)+')'}}
+    if(!r.ok)throw await gErr(r);
     const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
     for(;;){
-      let chunk;try{chunk=await rd.read()}catch(e){throw ac.signal.reason==='user'?{code:'cancelled',text}:{code:ac.signal.reason==='idle'?'timeout':'upstream_error',text,message:model+(ac.signal.reason==='idle'?': risposta interrotta (45 s senza dati)':': flusso interrotto')}}
-      if(chunk.done)break;kick();buf+=dec.decode(chunk.value,{stream:true});
+      let ch;try{ch=await rd.read()}catch(e){throw why()||{code:'upstream_error',text,message:model+': flusso interrotto'}}
+      if(ch.done)break;kick();buf+=dec.decode(ch.value,{stream:true});
       let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
         if(!line.startsWith('data:'))continue;let j;try{j=JSON.parse(line.slice(5))}catch(e){continue}
         if(j.error)throw {code:'upstream_error',text,message:model+': '+(j.error.message||'errore')};
+        if(j.promptFeedback&&j.promptFeedback.blockReason)throw {code:'refused',message:j.promptFeedback.blockReason};
         const c=(j.candidates||[])[0];if(!c)continue;
         const d=((c.content&&c.content.parts)||[]).filter(p=>!p.thought&&p.text).map(p=>p.text).join('');
         if(c.finishReason==='MAX_TOKENS')trunc=true;
-        if(c.finishReason==='SAFETY'||c.finishReason==='PROHIBITED_CONTENT')throw {code:'refused',text};
-        if(d){text+=d;opts.onText&&opts.onText({text,delta:d})}}}
+        if(d){text+=d;opts.onText&&opts.onText({text,delta:d})}
+        if(/SAFETY|PROHIBITED|RECITATION/.test(c.finishReason||'')&&!text)throw {code:'refused',message:c.finishReason};
+      }}
   }finally{clearTimeout(idle);opts.signal&&opts.signal.removeEventListener('abort',onAbort)}
   if(!text)throw {code:'empty_completion',message:model+': risposta vuota'};
   return {text,truncated:trunc};
 }
 async function gemini(input,opts={}){
-  const key=gkey();if(!key)throw {code:'no_key',message:'manca la chiave Gemini'};
+  if(!gkey())throw {code:'no_key'};
   const parts=[];for(const b of opts.images||[])parts.push({inline_data:{mime_type:b.type||'image/jpeg',data:await b64(b)}});
-  parts.push({text:typeof input==='string'?input:input.map(t=>t.content).join('\n\n')});
-  const tried=[];let last;
-  for(const model of await gemCandidates()){
-    for(const thinkOff of [true,false]){
-      try{const r=await gemOnce(model,key,parts,opts,thinkOff);store.set('ts_gemini_auto',model);showProv();return r}
-      catch(e){
-        last=e;
-        if(e.code==='cancelled'||e.code==='bad_key'||e.code==='refused'||(e.text&&e.text.length))throw e;
-        if(thinkOff&&e.status===400&&/think|budget/i.test(e.message||''))continue; // model needs thinking: retry with defaults
-        tried.push(model+(e.status?' ('+e.status+')':e.code==='timeout'?' (timeout)':''));
-        break; // try the next model
-      }
+  parts.push({text:input});
+  let model=gmodel();
+  const thinkKey='ts_gthink_'+model;
+  try{
+    const r=await gemOnce(model,parts,opts,store.get(thinkKey,false));showProv(model);return r;
+  }catch(e){
+    // model needs thinking: remember it and retry once
+    if(e.status===400&&/think|budget/i.test(e.message||'')){store.set(thinkKey,true);const r=await gemOnce(model,parts,opts,true);showProv(model);return r}
+    // model missing/overloaded and the user did not pick one: switch to the best available Flash once
+    if(!$('#gmodel').value&&[404,429,500,503].includes(e.status)&&!(e.text&&e.text.length)){
+      const alt=rankModels(await gemModels()).find(m=>m!==model);
+      if(alt){store.set('ts_gemini_auto',alt);
+        try{const r=await gemOnce(alt,parts,opts,store.get('ts_gthink_'+alt,false));showProv(alt);return r}
+        catch(e2){e2.message=(e2.message||'')+' — prima: '+(e.message||e.code);throw e2}}
     }
+    throw e;
   }
-  if(last&&tried.length>1)last.message=(last.message||'')+' — modelli provati: '+tried.join(', ');
-  throw last||{code:'upstream_error',message:'nessun modello disponibile'};
 }
-function showProv(){$('#prov').textContent=provider==='claude'?'AI: Claude':gkey()?'AI: Gemini'+(($('#gmodel').value||store.get('ts_gemini_auto',''))?' ('+($('#gmodel').value||store.get('ts_gemini_auto',''))+')':''):'AI: manca la chiave Gemini'}
-async function ai(){
-  if(provider==='claude'&&sample)return sample;
-  if(provider==='gemini'){if(!gkey()){openCfg('Per usare l\'AI incolla qui la tua chiave Gemini.');throw {code:'no_key'}}return gemini}
-  busy('Collego l\'AI…');
-  const s=inClaude?await Promise.race([sampleP,new Promise(r=>setTimeout(()=>r(null),20000))]):null;
-  if(s){provider='claude';sample=s;showProv();return s}
-  provider='gemini';$('#cfg').hidden=false;showProv();
+function showProv(m){$('#prov').textContent=provider==='claude'?'· Claude':gkey()?'· Gemini ('+(m||gmodel())+')':'· manca la chiave'}
+function openCfg(t){$('#cfg').hidden=false;$('#cfg').open=true;$('#gst').textContent=t||'';$('#cfg').scrollIntoView({behavior:'smooth',block:'start'})}
+async function getAI(){
+  if(provider==='claude')return sample;
+  if(provider===null){
+    note('Collego l\'AI…',0,1);
+    sample=await Promise.race([sampleP,new Promise(r=>setTimeout(()=>r(null),15000))]);
+    provider=sample?'claude':'gemini';showProv();
+    if(provider==='gemini')$('#cfg').hidden=false;
+    if(sample)return sample;
+  }
   if(!gkey()){openCfg('Per usare l\'AI incolla qui la tua chiave Gemini.');throw {code:'no_key'}}
   return gemini;
 }
-function openCfg(t){$('#cfg').hidden=false;$('#cfg').open=true;$('#gst').textContent=t||'';$('#cfg').scrollIntoView({behavior:'smooth',block:'start'})}
-// settings panel
-if(!inClaude){provider='gemini';$('#cfg').hidden=false;if(!gkey())$('#cfg').open=true}
-$('#gkey').value=gkey()?'••••••••':'';
-{const m=store.get('ts_gemini_model','');if(m){$('#gmodel').insertAdjacentHTML('beforeend','<option></option>');$('#gmodel').lastChild.value=m;$('#gmodel').lastChild.textContent=m;$('#gmodel').value=m}}
-showProv();
-async function fillModels(){
-  try{const ms=await gemModels(gkey());const cur=$('#gmodel').value;
-    $('#gmodel').innerHTML='<option value="">automatico ('+esc(bestModel(ms)||'Flash')+')</option>'+ms.map(m=>'<option>'+esc(m)+'</option>').join('');
-    $('#gmodel').value=ms.includes(cur)?cur:'';store.set('ts_gemini_auto',bestModel(ms));return ms.length}
-  catch(e){throw e}
-}
-$('#gsave').onclick=async()=>{
-  const v=$('#gkey').value.trim();
-  if(v&&!/^•+$/.test(v))store.set('ts_gemini_key',v);
-  if(!gkey()){$('#gst').textContent='Incolla prima la chiave.';return}
-  $('#gst').textContent='Verifico la chiave…';
-  try{const n=await fillModels();$('#gkey').value='••••••••';$('#gst').textContent='Chiave valida: '+n+' modelli Flash disponibili. Puoi scattare.';showProv();$('#cfg').open=false}
-  catch(e){$('#gst').textContent=err(e)}
-};
-$('#gdel').onclick=()=>{delete mem.ts_gemini_key;delete mem.ts_gemini_auto;try{localStorage.removeItem('ts_gemini_key');localStorage.removeItem('ts_gemini_auto')}catch(e){}$('#gkey').value='';$('#gst').textContent='Chiave cancellata da questo browser.';showProv()};
-$('#gmodel').onchange=()=>{store.set('ts_gemini_model',$('#gmodel').value);showProv()};
-
 function err(e){
   const c=e&&e.code;
   const M={not_granted:'Permesso AI negato. Ricarica la pagina e accetta la richiesta.',
-    rate_limited:'Troppe richieste o limite d\'uso raggiunto: aspetta un po\' e riprova.',
-    images_unavailable:'Questa vista di Claude non può inviare immagini all\'AI (prova da claude.ai o aggiorna l\'app). Puoi scrivere il testo a mano.',
-    image_rejected:'L\'immagine è stata rifiutata (formato o dimensioni). Prova con uno screenshot JPEG/PNG.',
+    rate_limited:'Limite di richieste raggiunto: aspetta un po\' e riprova.',
+    images_unavailable:'Questa vista di Claude non può inviare immagini all\'AI.',
+    image_rejected:'Immagine rifiutata (formato o dimensioni).',
     sampling_disabled:'L\'AI non è disponibile per questo account.',
     session_expired:'Sessione scaduta: rientra in Claude e riprova.',
-    empty_completion:'L\'AI non ha risposto nulla: riprova o ritaglia meglio.',
+    empty_completion:'L\'AI non ha risposto nulla: riprova con una selezione più chiara.',
     refused:'L\'AI ha rifiutato questa richiesta.',
-    invalid_json:'Risposta non leggibile: riprova.',
-    upstream_error:'Errore temporaneo di connessione con l\'AI: riprova.',
+    timeout:'L\'AI non ha risposto in tempo: riprova o scegli un altro modello nelle Impostazioni AI.',
+    upstream_error:'Errore di comunicazione con l\'AI.',
     no_key:'Manca la chiave Gemini: incollala nelle Impostazioni AI in alto.',
-    bad_key:'Chiave Gemini non valida o senza permessi: controllala nelle Impostazioni AI.',
-    timeout:'L\'AI non ha risposto in tempo: riprova (o scegli un altro modello nelle Impostazioni AI).'};
+    bad_key:'Chiave Gemini non valida o senza permessi: controllala nelle Impostazioni AI.'};
   const det=e&&e.message&&!['not_granted','no_key','cancelled'].includes(c)?' Dettaglio: '+e.message:'';
   return (M[c]||'Qualcosa è andato storto.')+det+(c?' ['+c+']':'');
 }
 
+// settings panel (only outside Claude)
+if(!inClaude){$('#cfg').hidden=false;if(!gkey())$('#cfg').open=true}
+$('#gkey').value=gkey()?'••••••••':'';
+{const m=store.get('ts_gemini_model','');if(m){const o=document.createElement('option');o.value=o.textContent=m;$('#gmodel').append(o);$('#gmodel').value=m}}
+showProv();
+$('#gsave').onclick=async()=>{
+  const v=$('#gkey').value.trim();
+  if(v&&!/^•+$/.test(v)){store.set('ts_gemini_key',v);store.del('ts_gemini_auto')}
+  if(!gkey()){$('#gst').textContent='Incolla prima la chiave.';return}
+  $('#gst').textContent='Verifico la chiave…';
+  try{
+    const ms=rankModels(await gemModels());const cur=$('#gmodel').value;
+    $('#gmodel').innerHTML='<option value="">automatico ('+DEF_MODEL+')</option>'+ms.map(m=>'<option>'+esc(m)+'</option>').join('');
+    $('#gmodel').value=ms.includes(cur)?cur:'';
+    $('#gkey').value='••••••••';$('#gst').textContent='Chiave valida ('+ms.length+' modelli Flash). Ora puoi catturare e selezionare.';showProv();
+  }catch(e){$('#gst').textContent=err(e)}
+};
+$('#gdel').onclick=()=>{store.del('ts_gemini_key');store.del('ts_gemini_auto');$('#gkey').value='';$('#gst').textContent='Chiave cancellata da questo browser.';showProv()};
+$('#gmodel').onchange=()=>{store.set('ts_gemini_model',$('#gmodel').value);showProv()};
 
-// --- image load (Image element: works with more formats than createImageBitmap)
+// ---------- capture: live camera, photo, file ----------
+let blob=null,crop=null;
 function toImage(src){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error('formato immagine non supportato'));i.src=src})}
 async function load(file){
   if(!file)return;
-  busy('Carico l\'immagine…');
   try{
     const u=URL.createObjectURL(file);const im=await toImage(u);URL.revokeObjectURL(u);
-    const m=1600,k=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight));
+    const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight));
     const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+    blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
     if(!blob)throw new Error('conversione immagine fallita');
     img.src=URL.createObjectURL(blob);
-    $('#empty').style.display='none';document.querySelectorAll('.corner').forEach(e=>e.style.display='none');
-    stage.style.display='block';crop=null;drawCrop();$('#hint').hidden=false;hint();
-    $('#read').hidden=false;$('#read').classList.add('p');$('#pick').hidden=true;
-    analyzePhoto();
-  }catch(e){msg('Non riesco a caricare l\'immagine: '+e.message+'. Prova con uno screenshot o una foto JPEG/PNG.',true)}
+    $('#empty').hidden=true;document.querySelectorAll('.corner').forEach(e=>e.hidden=true);
+    $('#live').hidden=true;stage.hidden=false;crop=null;drawCrop();
+    $('#whole').hidden=false;$('#hint').hidden=false;hint();note('');
+    out.innerHTML='<p class="ph"><b>Immagine pronta.</b> Trascina sopra la frase o la parola che vuoi capire: l\'analisi parte appena lasci.</p>';
+  }catch(e){msg('Non riesco a caricare l\'immagine: '+e.message,true)}
 }
 $('#cam').onchange=e=>{const f=e.target.files[0];e.target.value='';load(f)};
 $('#gal').onchange=e=>{const f=e.target.files[0];e.target.value='';load(f)};
 
-// --- live camera (works on https pages outside Claude; inside the Claude sandbox the camera is blocked)
-let stream=null;
-const vid=$('#vid');
-if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&!inClaude)$('#golive').hidden=false;
-function stopLive(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#live').hidden=true;$('#golive').textContent='Camera dal vivo'}
+let stream=null;const vid=$('#vid');
+if(!inClaude&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){$('#golive').hidden=false;$('#snapbtn').classList.remove('p')}
+function stopLive(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#live').hidden=true;$('#golive').lastChild.textContent='Camera dal vivo'}
 $('#golive').onclick=async()=>{
-  if(stream){stopLive();if(!blob){$('#empty').style.display=''}return}
+  if(stream){stopLive();if(blob)stage.hidden=false;else{$('#empty').hidden=false;document.querySelectorAll('.corner').forEach(e=>e.hidden=false)}return}
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
     vid.srcObject=stream;await vid.play().catch(()=>{});
-    $('#empty').style.display='none';document.querySelectorAll('.corner').forEach(e=>e.style.display='none');
-    stage.style.display='none';$('#hint').hidden=true;$('#live').hidden=false;$('#golive').textContent='Chiudi camera';
-    note('Inquadra il testo e premi il pulsante rosso.');
-  }catch(e){stopLive();msg('Non riesco ad aprire la camera: '+(e.name==='NotAllowedError'?'permesso negato. Consentilo dalle impostazioni del browser.':e.message||e.name)+' Puoi usare "Scatta" o caricare un\'immagine.',true)}
+    $('#empty').hidden=true;document.querySelectorAll('.corner').forEach(e=>e.hidden=true);
+    stage.hidden=true;$('#hint').hidden=true;$('#whole').hidden=true;$('#live').hidden=false;$('#golive').lastChild.textContent='Chiudi camera';
+    note('Inquadra il testo e premi il pulsante rosso per catturare il fotogramma.');
+  }catch(e){stopLive();msg('Non riesco ad aprire la camera: '+(e.name==='NotAllowedError'?'permesso negato, consentilo nelle impostazioni del browser.':(e.message||e.name))+' Puoi usare "Scatta foto" o caricare un\'immagine.',true)}
 };
 $('#shoot').onclick=async()=>{
   if(!stream||!vid.videoWidth)return;
   const c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;
   c.getContext('2d').drawImage(vid,0,0);
   const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
-  stopLive();load(new File([b],'snap.jpg',{type:'image/jpeg'}));
+  stopLive();load(new File([b],'frame.jpg',{type:'image/jpeg'}));
 };
-
-// demo image: game-style dialogue box
-$('#demo-img').onclick=async()=>{
+$('#demo').onclick=async()=>{
   const c=document.createElement('canvas');c.width=1200;c.height=520;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,520);g.addColorStop(0,'#5b8fc7');g.addColorStop(1,'#2f5a33');x.fillStyle=g;x.fillRect(0,0,1200,520);
   x.fillStyle='rgba(10,12,30,.88)';x.strokeStyle='#fff';x.lineWidth=5;x.beginPath();x.roundRect(40,250,1120,230,18);x.fill();x.stroke();
   x.fillStyle='#ffd25a';x.font='bold 34px sans-serif';x.fillText('長老',80,300);
   x.fillStyle='#fff';x.font='48px "Hiragino Sans","Noto Sans JP",sans-serif';x.fillText('…まあまあ。',80,370);x.fillText('この子らが無事でなによりじゃ。',80,440);
-  const b=await new Promise(r=>c.toBlob(r,'image/png'));load(new File([b],'demo.png',{type:'image/png'}));
+  load(new File([await new Promise(r=>c.toBlob(r,'image/png'))],'demo.png',{type:'image/png'}));
 };
-$('#demo-txt').onclick=()=>{txt.value=DEMO;$('#pick').hidden=true;sel.clear();drawWords();analyze()};
 
-// --- crop by drag (stored as fractions of the image, drawn in % so it stays anchored on resize)
+// ---------- selection: drag over the text; releasing it sends the selection to the AI ----------
 let start=null;
-function drawCrop(){if(!crop){cropEl.style.display='none';return}
-  Object.assign(cropEl.style,{display:'block',left:crop.l*100+'%',top:crop.t*100+'%',width:crop.w*100+'%',height:crop.h*100+'%'})}
-function hint(){$('#hint').textContent=crop?'Ritaglio pronto: premi "Analizza foto" per analizzare solo questa zona. Tocca l\'immagine per annullarlo.':'Per analizzare solo una parte, trascina sull\'immagine e premi "Analizza foto".'}
+function drawCrop(){cropEl.hidden=!crop;if(crop)Object.assign(cropEl.style,{left:crop.l*100+'%',top:crop.t*100+'%',width:crop.w*100+'%',height:crop.h*100+'%'})}
+function hint(){$('#hint').innerHTML=crop?'Selezione inviata. Trascina di nuovo per analizzare un\'altra parte.':'<b>Trascina sopra la frase o la parola</b> che vuoi capire: l\'analisi parte appena lasci.'}
 stage.addEventListener('dragstart',e=>e.preventDefault());
-stage.addEventListener('pointerdown',e=>{e.preventDefault();crop=null;drawCrop();const r=img.getBoundingClientRect();start={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointerdown',e=>{e.preventDefault();const r=img.getBoundingClientRect();start={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,moved:false};stage.setPointerCapture(e.pointerId)});
 stage.addEventListener('pointermove',e=>{if(!start)return;const r=img.getBoundingClientRect();
   const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));
   const w=Math.abs(x-start.x),h=Math.abs(y-start.y);
-  if(w*r.width<8||h*r.height<8)return;
-  crop={l:Math.min(x,start.x),t:Math.min(y,start.y),w,h};drawCrop()});
-stage.addEventListener('pointerup',()=>{start=null;hint()});
-stage.addEventListener('pointercancel',()=>{start=null;hint()});
+  if(w*r.width<10||h*r.height<10)return;
+  start.moved=true;crop={l:Math.min(x,start.x),t:Math.min(y,start.y),w,h};drawCrop()});
+function endSel(){if(!start)return;const go=start.moved;start=null;if(go){hint();analyze()}}
+stage.addEventListener('pointerup',endSel);
+stage.addEventListener('pointercancel',()=>{start=null});
+$('#whole').onclick=()=>{crop=null;drawCrop();hint();analyze()};
 
-async function cropped(){
-  if(!crop)return blob;
+async function selection(){
   const u=URL.createObjectURL(blob);const im=await toImage(u);URL.revokeObjectURL(u);
-  const sx=crop.l*im.naturalWidth,sy=crop.t*im.naturalHeight,sw=crop.w*im.naturalWidth,sh=crop.h*im.naturalHeight;
-  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw));c.height=Math.max(1,Math.round(sh));
-  c.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);
-  return new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+  const R=crop||{l:0,t:0,w:1,h:1};
+  // a little padding around the selection so characters at the edge are not cut
+  const px=crop?.02:0,l=Math.max(0,R.l-px),t=Math.max(0,R.t-px),w=Math.min(1-l,R.w+2*px),h=Math.min(1-t,R.h+2*px);
+  const sw=w*im.naturalWidth,sh=h*im.naturalHeight,k=Math.min(1,1568/Math.max(sw,sh));
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*k));c.height=Math.max(1,Math.round(sh*k));
+  c.getContext('2d').drawImage(im,l*im.naturalWidth,t*im.naturalHeight,sw,sh,0,0,c.width,c.height);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+  const tk=Math.min(1,240/c.width),tc=document.createElement('canvas');tc.width=Math.round(c.width*tk);tc.height=Math.round(c.height*tk);
+  tc.getContext('2d').drawImage(c,0,0,tc.width,tc.height);
+  return {b,thumb:tc.toDataURL('image/jpeg',.7)};
 }
 
-$('#read').onclick=()=>analyzePhoto();
-$('#lines').onclick=e=>{const b=e.target.closest('.ln');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');syncTxt()};
-function syncTxt(){txt.value=[...document.querySelectorAll('.ln[aria-pressed=true]')].map(b=>b.textContent).join('\n');sel.clear();drawWords()}
-
-// --- word selection
-const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter(LANG.code,{granularity:'word'}):null;
-function tokens(t){
-  if(seg)return [...seg.segment(t)].filter(x=>x.isWordLike).map(x=>x.segment);
-  return t.split(/[\s、。！？!?「」『』…・,.]+/).filter(Boolean);
-}
-function drawWords(){
-  const tk=tokens(txt.value);
-  $('#wpick').hidden=!tk.length;
-  $('#words').innerHTML=tk.map((w,i)=>'<button class="wd" data-i="'+i+'" aria-pressed="'+sel.has(i)+'">'+esc(w)+'</button>').join('');
-  $('#wclear').hidden=!sel.size;
-}
-let wt;txt.addEventListener('input',()=>{clearTimeout(wt);wt=setTimeout(()=>{sel.clear();drawWords()},300)});
-$('#words').onclick=e=>{const b=e.target.closest('.wd');if(!b)return;const i=+b.dataset.i;sel.has(i)?sel.delete(i):sel.add(i);b.setAttribute('aria-pressed',sel.has(i));$('#wclear').hidden=!sel.size};
-$('#wclear').onclick=()=>{sel.clear();drawWords()};
-function focusWords(){const tk=tokens(txt.value);const ix=[...sel].sort((a,b)=>a-b);
-  // merge adjacent picked tokens into one piece
-  const out=[];let prev=-2;for(const i of ix){if(i===prev+1)out[out.length-1]+=tk[i];else out.push(tk[i]);prev=i}return out}
-
-// --- analysis (same method as in chat: one call, image or text in, explanation streamed out)
-function sections(focus){
-const reading=rmode.value==='k'
- ?'Lettura SOLO in kana (hiragana): per ogni pezzo scrivi tra parentesi la lettura in hiragana; se il pezzo è già tutto in kana ometti la parentesi. Non usare mai il rōmaji.'
- :'Lettura in kana + rōmaji: per ogni pezzo con kanji scrivi tra parentesi (lettura in hiragana · rōmaji Hepburn); se il pezzo è già tutto in kana scrivi solo (rōmaji).';
-const f=focus.length
- ?`L'utente vuole capire in particolare: ${focus.map(x=>'「'+x+'」').join(', ')}. Traduci comunque tutto, ma nella scomposizione spiega SOLO questi pezzi (più il minimo indispensabile per capirli) e concentra l'analisi di stile su di essi.\n`
- :'';
-return `Sei un tutor di ${LANG.name} per uno studente italiano di livello ${LANG.levelSys} ${level.value} che impara per immersione (videogiochi, anime, film, manga, libri). Non rispiegare ciò che a livello ${level.value} dovrebbe già sapere: concentrati su lacune, sfumature e cose che non si trovano nel dizionario.
-${f}
-Sezioni della risposta, in ${DST}:
-- "## Traduzione": traduzione naturale (non letterale), tra virgolette.
-- "## Scomposizione pezzo per pezzo": elenco puntato, un punto per pezzo significativo (parola + particella quando ha senso). Se ci sono più righe, separale con "### Prima riga", "### Seconda riga"… Formato: "- **pezzo originale** (lettura): significato e ruolo nella frase". Per kanji, suffissi o componenti interessanti aggiungi sotto-punti indentati di due spazi, nello stesso formato.
-- "## Analisi dello stile: <tema>": tono, registro, modi di parlare tipici del personaggio (role language, dialetti, linguaggio arcaico/maschile/femminile/cortese/colloquiale…), sfumature. 2–4 punti numerati. Quando è utile, confronta con come lo direbbe un parlante neutro. Dai un titolo al tema.
-- "## Curiosità: <argomento>" (solo se c'è qualcosa di davvero utile).
-
-${reading}
-
-Breve e fruibile: spiegazioni corte, tono amichevole, niente premesse o conclusioni. Solo Markdown semplice (##, ###, "- ", "  - ", "1. ", **grassetto**). Analizza solo il testo reale, senza inventare frasi.`;
-}
-function promptText(t,focus){return sections(focus)+`
-
-TESTO DA ANALIZZARE:
-<<<
-${t}
->>>`}
-function promptImg(){return `Nell'immagine allegata (screenshot o foto di videogioco, sottotitolo, manga o libro) c'è del testo in ${LANG.name}. Leggilo e spiegalo.
-
-Prima sezione obbligatoria: "## Testo" con la trascrizione esatta del testo in ${LANG.name} che vedi (kanji, kana, punteggiatura), una frase o battuta per riga, nell'ordine di lettura (testo verticale: colonne da destra a sinistra). Ignora i furigana piccoli sopra i kanji (usali solo per capire la lettura), loghi, pulsanti e testo in altre lingue. Se non c'è testo in ${LANG.name} scrivi solo "## Testo" e poi "NESSUN TESTO".
-
-Poi continua così:
-`+sections([])}
-
-function head(t,focus){return (t?'<p id="src">'+esc(t)+'</p>':'')+'<p id="focus">'+(focus.length?'Focus: <b>'+focus.map(esc).join(' · ')+'</b> · ':'')+esc(LANG.levelSys+' '+level.value)+'</p>'}
-function textSection(a){return ((a.split(/##\s*Testo[^\n]*\n/i)[1]||'').split(/\n##\s/)[0]||'').split('\n').map(x=>x.replace(/^[-*•]\s+/,'').trim()).filter(x=>x&&!/NESSUN TESTO/i.test(x))}
-
-let busyRun=false;
-async function run(input,opts,H,src){
-  if(busyRun){ctrl&&ctrl.abort();return null}
-  let s;try{s=await ai()}catch(e){msg(err(e),true);return null}
-  if(!s)return null;
-  busyRun=true;ctrl=new AbortController();
-  const t0=Date.now();let first=false;
-  const upd=()=>{if(first)return;const n=Math.round((Date.now()-t0)/1000);
-    out.innerHTML=H+'<div class="status"><i class="dot"></i>'+(src==='img'?'Leggo e traduco… ':'Analizzo… ')+n+' s</div>'+(n>6&&n<15?'<p class="small">Se compare una richiesta di permesso, accettala.</p>':'');note((src==='img'?'Leggo e traduco… ':'Analizzo… ')+n+' s',0,1)};
-  upd();const at=setInterval(upd,1000);
-  $('#stop').hidden=false;$('#go').disabled=true;$('#read').textContent='Ferma';
-  if(matchMedia('(max-width:899px)').matches)out.scrollIntoView({behavior:'smooth',block:'start'});
-  let a='';
-  try{
-    const r=await s(input,{...opts,modelTier:'quick',signal:ctrl.signal,onText:({text})=>{if(!first){first=true;note('')}a=text;out.innerHTML=H+md(text)}});
-    a=r.text;out.innerHTML=H+md(a)+(r.truncated?'<p class="small">Risposta troncata: prova con meno testo.</p>':'');note('');
-    return a;
-  }catch(e){
-    if(e&&e.code==='cancelled'){out.innerHTML=H+md(a)+'<p class="small">Interrotto.</p>';note('')}
-    else{out.innerHTML=H+md(e&&e.text||'')+'<p class="err">'+esc(err(e))+'</p>';note(err(e),1)}
-    return null;
-  }finally{clearInterval(at);first=true;busyRun=false;$('#go').disabled=false;$('#stop').hidden=true;$('#read').textContent='Analizza foto'}
-}
-function save(t,focus,a){
-  hist=[{t,f:focus,a,d:Date.now(),lv:level.value},...hist.filter(h=>!(h.t===t&&String(h.f||'')===String(focus)))].slice(0,30);
-  store.set('ts_hist',hist);drawHist();
-}
-
-async function analyzePhoto(){
-  if(busyRun){ctrl&&ctrl.abort();return}
-  if(!blob){msg('Prima scatta o carica un\'immagine.',true);return}
-  const im=await cropped();
-  if(!im){msg('Ritaglio non valido, rifallo più grande.',true);return}
-  txt.value='';sel.clear();drawWords();$('#pick').hidden=true;
-  const a=await run(promptImg(),{images:[im]},head('',[]),'img');
-  if(!a)return;
-  const lines=textSection(a);
-  if(lines.length){
-    $('#lines').innerHTML=lines.map(l=>'<button class="ln" aria-pressed="true">'+esc(l)+'</button>').join('');
-    $('#pick').hidden=false;syncTxt();save(lines.join('\n'),[],a);
-  }
-}
-
-async function analyze(){
-  const t=txt.value.trim();
-  if(!t){msg('Scegli o scrivi prima un testo da analizzare.',true);return}
-  const focus=focusWords();
-  const a=await run(promptText(t,focus),{},head(t,focus),'txt');
-  if(a)save(t,focus,a);
-}
-$('#go').onclick=analyze;
-$('#stop').onclick=()=>ctrl&&ctrl.abort();
-
+// ---------- analysis: one request, image of the selection + prompt, answer streamed ----------
+let ctrl=null,busy=false,hist=store.get('ts_hist2',[]);
 function md(s){
-  const L=esc(s).split('\n');let h='',list='',sec='';
+  const L=esc(s).split('\n');let h='',list='',sec='',firstTr=true;
   const inl=x=>x.replace(/\*\*(.+?)\*\*/g,'<strong class="jp">$1</strong>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<em>$2</em>');
   const close=()=>{if(list){h+='</'+list+'>';list=''}};
   const open=t=>{if(list!==t){close();h+='<'+t+'>';list=t}};
@@ -538,18 +425,49 @@ function md(s){
     if(/^[-*•]\s+/.test(l)){if(!list)open('ul');h+='<li'+(ind?' class="sub"':'')+'>'+inl(l.replace(/^[-*•]\s+/,''))+'</li>';continue}
     if(/^\d+[.)]\s+/.test(l)){if(!ind)open('ol');h+='<li'+(ind?' class="sub"':'')+'>'+inl(l.replace(/^\d+[.)]\s+/,''))+'</li>';continue}
     close();
-    if(l)h+='<p'+(/^traduzione/i.test(sec)?' class="tr"':/^testo/i.test(sec)?' class="jt"':'')+'>'+inl(l)+'</p>';
+    if(l)h+='<p'+(/^traduzione/i.test(sec)?' class="tr"':'')+'>'+inl(l)+'</p>';
   }
   close();return h;
 }
+function head(thumb,extra){return (thumb&&/^data:image\/jpeg;base64,/.test(thumb)?'<img id="sel" alt="Selezione analizzata" src="'+esc(thumb)+'">':'')+'<p id="meta">'+esc(LANG.levelSys+' '+level.value+(extra?' · '+extra:''))+'</p>'}
+
+async function analyze(){
+  if(!blob)return;
+  if(busy&&ctrl){ctrl.abort()}
+  const my=ctrl=new AbortController();busy=true;
+  let ai;try{ai=await getAI()}catch(e){busy=false;msg(err(e),true);return}
+  if(!ai){busy=false;msg('AI non disponibile.',true);return}
+  const {b,thumb}=await selection();
+  if(my.signal.aborted)return;
+  const t0=performance.now();let first=0,a='';
+  const H=()=>head(thumb,first?'prima risposta in '+(first/1000).toFixed(1)+' s':'');
+  const tick=()=>{if(first)return;const n=((performance.now()-t0)/1000).toFixed(0);out.innerHTML=H()+'<div class="status"><i class="dot"></i>Analizzo la selezione… '+n+' s</div>';note('Analizzo… '+n+' s',0,1)};
+  tick();const iv=setInterval(tick,1000);
+  $('#stop').hidden=false;
+  if(matchMedia('(max-width:899px)').matches)out.scrollIntoView({behavior:'smooth',block:'start'});
+  try{
+    const opts={images:[b],signal:my.signal,onText:({text})=>{if(!first){first=performance.now()-t0;note('')}a=text;out.innerHTML=H()+md(text)}};
+    if(provider==='claude')opts.modelTier='quick';
+    const r=await ai(prompt(),opts);
+    a=r.text;const tot=((performance.now()-t0)/1000).toFixed(1);
+    out.innerHTML=head(thumb,'prima risposta in '+(first/1000).toFixed(1)+' s · completa in '+tot+' s')+md(a)+(r.truncated?'<p class="small">Risposta troncata.</p>':'');
+    note('');
+    const tr=((a.split(/##\s*Traduzione/i)[1]||'').split(/\n##\s/)[0]||'').split('\n').map(x=>x.trim()).filter(Boolean);
+    hist=[{thumb,a,o:(tr[0]||'').replace(/\*/g,''),tr:(tr[1]||'').replace(/^"|"$/g,''),d:Date.now()},...hist].slice(0,20);
+    store.set('ts_hist2',hist);drawHist();
+  }catch(e){
+    if(ctrl!==my)return; // superseded by a newer selection
+    if(e&&e.code==='cancelled'){out.innerHTML=H()+md(a)+'<p class="small">Interrotto.</p>';note('')}
+    else{out.innerHTML=H()+md(e&&e.text||'')+'<p class="err">'+esc(err(e))+'</p>';note(err(e),1)}
+  }finally{clearInterval(iv);if(ctrl===my){busy=false;$('#stop').hidden=true}}
+}
+$('#stop').onclick=()=>ctrl&&ctrl.abort();
 
 function drawHist(){
   $('#hist').hidden=!hist.length;
-  $('#hl').innerHTML=hist.map((h,i)=>{
-    const tr=((h.a.split(/##\s*Traduzione/i)[1]||'').split('##')[0].trim().split('\n')[0])||'';
-    return '<button class="hi" data-i="'+i+'"><b>'+esc(h.t)+'</b><span>'+(h.f&&h.f.length?esc('Focus: '+h.f.join(' · ')+' — '):'')+esc(tr)+'</span></button>'}).join('');
+  $('#hl').innerHTML=hist.map((h,i)=>'<button class="hi" data-i="'+i+'">'+(h.thumb&&/^data:image\/jpeg;base64,/.test(h.thumb)?'<img alt="" src="'+esc(h.thumb)+'">':'')+'<span>'+esc(h.o)+'<br><span class="small">'+esc(h.tr)+'</span></span></button>').join('');
 }
-$('#hl').onclick=e=>{const b=e.target.closest('.hi');if(!b)return;const h=hist[+b.dataset.i];txt.value=h.t;sel.clear();drawWords();out.innerHTML=head(h.t,h.f||[])+md(h.a);out.scrollIntoView({behavior:'smooth',block:'start'})};
+$('#hl').onclick=e=>{const b=e.target.closest('.hi');if(!b)return;const h=hist[+b.dataset.i];out.innerHTML=head(h.thumb,'dalla cronologia')+md(h.a);out.scrollIntoView({behavior:'smooth',block:'start'})};
 drawHist();
 }
 </script>
