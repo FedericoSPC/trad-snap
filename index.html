@@ -113,7 +113,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
     <select id="gmodel"><option value="">automatico (gemini-flash-latest)</option></select>
     <p class="small" id="gfp" style="margin:0"></p>
     <p class="small" id="gst" style="margin:0"></p>
-    <div class="row"><button class="btn" id="gtest">Prova connessione Gemini</button></div>
+    <div class="row"><button class="btn" id="gtest">Diagnosi connessione Gemini</button></div>
     <pre id="gtest-out" hidden></pre>
   </div>
 </details>
@@ -235,11 +235,11 @@ function rankModels(ms){
 }
 // one streamed request; gives up if nothing arrives for 45 s
 async function gemOnce(model,parts,opts,think){
-  const ac=new AbortController();let idle;const kick=()=>{clearTimeout(idle);idle=setTimeout(()=>ac.abort('idle'),45000)};
+  const ac=new AbortController();let idle,got=false;const kick=()=>{clearTimeout(idle);idle=setTimeout(()=>ac.abort('idle'),got?45000:25000)};
   const onAbort=()=>ac.abort('user');opts.signal&&opts.signal.addEventListener('abort',onAbort);kick();
   const gc={temperature:.4};if(!think)gc.thinkingConfig={thinkingBudget:0};
   let text='',trunc=false;
-  const why=()=>ac.signal.reason==='user'?{code:'cancelled',text}:ac.signal.reason==='idle'?{code:'timeout',text,message:model+': nessun dato per 45 s'}:null;
+  const why=()=>ac.signal.reason==='user'?{code:'cancelled',text}:ac.signal.reason==='idle'?{code:'timeout',text,message:model+': nessun dato per '+(got?45:25)+' s'}:null;
   try{
     let r;
     try{r=await fetch(GAPI+'models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse',{method:'POST',signal:ac.signal,
@@ -249,7 +249,7 @@ async function gemOnce(model,parts,opts,think){
     const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
     for(;;){
       let ch;try{ch=await rd.read()}catch(e){throw why()||{code:'upstream_error',text,message:model+': flusso interrotto'}}
-      if(ch.done)break;kick();buf+=dec.decode(ch.value,{stream:true});
+      if(ch.done)break;got=true;kick();buf+=dec.decode(ch.value,{stream:true});
       let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
         if(!line.startsWith('data:'))continue;let j;try{j=JSON.parse(line.slice(5))}catch(e){continue}
         if(j.error)throw {code:'upstream_error',text,message:model+': '+(j.error.message||'errore')};
@@ -276,7 +276,7 @@ async function gemini(input,opts={}){
     // model needs thinking: remember it and retry once
     if(e.status===400&&/think|budget/i.test(e.message||'')){store.set(thinkKey,true);const r=await gemOnce(model,parts,opts,true);showProv(model);return r}
     // model missing/overloaded and the user did not pick one: switch to the best available Flash once
-    if(!$('#gmodel').value&&[404,429,500,503].includes(e.status)&&!(e.text&&e.text.length)){
+    if(!$('#gmodel').value&&([404,429,500,503].includes(e.status)||e.code==='timeout')&&!(e.text&&e.text.length)){
       const alt=rankModels(await gemModels()).find(m=>m!==model);
       if(alt){store.set('ts_gemini_auto',alt);
         try{const r=await gemOnce(alt,parts,opts,store.get('ts_gthink_'+alt,false));showProv(alt);return r}
@@ -350,14 +350,35 @@ $('#gsave').onclick=async()=>{
   }catch(e){$('#gst').textContent=err(e)}
 };
 $('#gdel').onclick=()=>{store.del('ts_gemini_key');store.del('ts_gemini_auto');$('#gkey').value='';$('#gst').textContent='Chiave cancellata da questo browser.';showProv();showFp()};
+// full diagnosis: model list + a tiny request on several models, with and without streaming
+async function probe(model,stream,think){
+  const ac=new AbortController(),t0=performance.now(),to=setTimeout(()=>ac.abort(),30000);
+  const gc={temperature:0};if(!think)gc.thinkingConfig={thinkingBudget:0};
+  try{
+    const r=await fetch(GAPI+'models/'+encodeURIComponent(model)+(stream?':streamGenerateContent?alt=sse':':generateContent'),{method:'POST',signal:ac.signal,
+      headers:{'content-type':'application/json','x-goog-api-key':gkey()},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Rispondi solo con la parola OK.'}]}],generationConfig:gc})});
+    const head=((performance.now()-t0)/1000).toFixed(1);
+    const body=await r.text();const t=((performance.now()-t0)/1000).toFixed(1);
+    let info=body.replace(/\s+/g,' ').slice(0,160);
+    if(r.ok){const m=body.match(/"text":\s*"([^"]{0,40})/);info=m?'risposta "'+m[1]+'"':'nessun testo: '+info}
+    return (r.ok?'OK ':'ERRORE ')+r.status+' · intestazioni '+head+' s, completa '+t+' s · '+info;
+  }catch(e){return ac.signal.aborted?'TIMEOUT dopo 30 s (nessuna risposta)':'ERRORE rete: '+(e.message||e)}
+  finally{clearTimeout(to)}
+}
 $('#gtest').onclick=async()=>{
   const o=$('#gtest-out');o.hidden=false;
   if(!gkey()){o.textContent='Manca la chiave: incollala sopra e premi "Salva e verifica".';return}
-  o.textContent='Provo '+gmodel()+'…';const t0=performance.now();
-  try{const r=await gemini('Rispondi solo con la parola OK.',{});
-    o.textContent='Funziona: "'+r.text.trim().slice(0,40)+'" in '+((performance.now()-t0)/1000).toFixed(1)+' s con '+gmodel();}
-  catch(e){if(e.code==='bad_key')$('#gst').textContent='Google non riconosce questa chiave: premi "Cancella chiave", copiala di nuovo con il pulsante di copia di AI Studio e salvala.';o.textContent='ERRORE ['+(e.code||'?')+(e.status?' '+e.status:'')+'] con '+gmodel()+'\n'+(e.message||JSON.stringify(e))+'\n\nCopia questo testo e incollalo nella chat.'}
+  const L=[];const k=gkey();const w=t=>{L.push(t);o.textContent=L.join('\n')+'\n…'};
+  w('Chiave '+k.slice(0,4)+'…'+k.slice(-4)+' ('+k.length+' car.) · browser '+navigator.userAgent.replace(/^.*\) /,'').slice(0,60));
+  let ms=[];
+  try{const t0=performance.now();ms=rankModels(await gemModels());w('Elenco modelli: OK in '+((performance.now()-t0)/1000).toFixed(1)+' s · '+ms.slice(0,6).join(', '))}
+  catch(e){w('Elenco modelli: '+(e.message||e.code))}
+  const alt=ms.find(m=>m!==DEF_MODEL&&!/latest/.test(m))||'gemini-2.5-flash';
+  const tests=[[DEF_MODEL,false,false],[DEF_MODEL,false,true],[DEF_MODEL,true,false],[alt,false,false],[alt,true,false]];
+  for(const [m,st,th] of tests){w(m+(st?' streaming':' normale')+(th?' con thinking':'')+' → '+await probe(m,st,th))}
+  o.textContent=L.join('\n')+'\n\nCopia tutto questo testo e incollalo nella chat.';
 };
+
 $('#gmodel').onchange=()=>{store.set('ts_gemini_model',$('#gmodel').value);showProv()};
 
 // ---------- capture: live camera, photo, file ----------
